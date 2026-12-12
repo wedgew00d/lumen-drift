@@ -2,7 +2,7 @@
 // 1コマの流れ：影（ライトの1灯）→ 舞台（低解像度＋奥行き。粒と泡も一緒）→ もやと光（別の絵）→ にじみ・ぼかし → 画面の解像度で合成（ここで水のゆらぎを掛ける）。
 (function () {
 'use strict';
-const VERSION = 'v0.4.1';
+const VERSION = 'v0.5.0';
 const Z = DiveSim, AU = window.DiveAudio;
 const $ = id => document.getElementById(id), clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const frame = $('frame'), canvas = $('c');
@@ -11,11 +11,11 @@ const A = Diver.mkActor(); Diver.step(A, sim.p);
 
 // 演出の入切（保存しない）
 let paused=false, redraw=true;
-const FX = {old:false,prior:false,glass:true,optics:true,diffuseBell:true,drift:true,rift:true,crest:true,swell:true,art:true,scatter:true,absorb:true,refract:true,film:true,fine:!matchMedia('(pointer:coarse)').matches, flow:true, on: true, shadow: true, rim: true, atmo: true, caus: true, snow: true, wob: true, bloom: true, dof: true, grade: true, hud: true, ok: true };
+const FX = {old:false,prior:false,bio:true,glass:true,optics:true,diffuseBell:true,drift:true,rift:true,crest:true,swell:true,art:true,scatter:true,absorb:true,refract:true,film:true,fine:!matchMedia('(pointer:coarse)').matches, flow:true, on: true, shadow: true, rim: true, atmo: true, caus: true, snow: true, wob: true, bloom: true, dof: true, grade: true, hud: true, ok: true };
 const FXKEYS = [['on', '演出ぜんぶ'],
-  ['glass','巨大クラゲの立体化（J）'],['optics','傘の屈折と透過（T）'],['diffuseBell','傘の内部散乱'],['drift','触手の流体追従'],
+  ['bio','生物の動的照明（I）'],['glass','巨大クラゲの立体化（J）'],['optics','傘の屈折と透過（T）'],['diffuseBell','傘の内部散乱'],['drift','触手の流体追従'],
    ['swell','波の立体化・鏡像'],['rift','薄明層の裂け目'],['crest','波頭の透過光・気泡'],['art','深海の光彩'], ['scatter','体積散乱・ライトの影'], ['fine','散乱の高精度化（12 → 28）'],
-  ['absorb','水中の色吸収'],['refract','水流と光波の屈折'],['film','トーンマップと自動露出'],['flow','発光流体・遊泳粒子'], ['atmo', '光の筋・もや・光の輪'], ['caus', 'コースティクス（光の網）'], ['snow', 'マリンスノー・泡'], ['wob', '水のゆらぎ'], ['shadow', '影（ライト）'], ['rim', 'キャラの縁の光'],
+  ['absorb','水中の色吸収'],['refract','水流と光波の屈折'],['film','トーンマップと自動露出'],['flow','発光流体・遊泳粒子'], ['atmo', '光の筋・もや・光の輪'], ['caus', 'コースティクス（光の網）'], ['snow', 'マリンスノー・泡'], ['wob', '水のゆらぎ'], ['shadow','影（灯・クラゲ）'], ['rim', 'キャラの縁の光'],
   ['bloom', 'ブルーム'], ['dof', '被写界深度（遠景をぼかす）'], ['grade', '色調整・ビネット・粒'], ];
 const on = k => FX.on && FX[k];
 let SEE = 2;                       // 主人公の見え方（0=素のまま 〜 4）。night-street と同じつまみ
@@ -29,7 +29,8 @@ renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.BasicShadowMa
 const gl = renderer.getContext();
 const HALF = renderer.capabilities.isWebGL2 && !!gl.getExtension('EXT_color_buffer_float');
 
-const S = Stage.build(THREE), scene = S.scene, SU = S.SU;
+const bio=createBioLight(THREE);
+const S = Stage.build(THREE,bio), scene = S.scene, SU = S.SU;
 const F = Fx.build(THREE, S, Diver, Z), U = F.U;
 const camera = new THREE.PerspectiveCamera(46, 2, 10, 5000);
 const CAMD = 250, NEAR = 10, FAR = 5000;      // 遊ぶ面までの距離
@@ -55,7 +56,7 @@ let pulseAt=-10, center=new THREE.Vector2(), activeStir=null;
 const rift=createRift(THREE,S);
 const swell=createSwell(THREE,scene,SU);
 const glass=glassMedusa(THREE,pmat,mkRT,pass);
-const water=waterLight(THREE,pmat,mkRT,pass,U.tNoise);
+const water=waterLight(THREE,pmat,mkRT,pass,U.tNoise,bio);
 const mFinal = pmat(`varying vec2 v;
 uniform vec2 base,beacon,ring;
 uniform bool newWater,art,showBell;
@@ -315,7 +316,7 @@ function update() {
   for (const h of S.halos) h.mesh.material.uniforms.uK.value = h.k;
   for (const m of F.fogPlanes) { m.position.x = cx; m.position.y = cy; }
   S.backdrop.position.x = cx; S.backdrop.position.y = cy;
-  F.updateLights(); SU.uTime.value = tSec; F.heroU.uRim.value = on('rim') ? 1 : 0; F.heroU.uSee.value = F.backU.uSee.value = SEE / 4;
+  SU.uTime.value = tSec; F.heroU.uRim.value = on('rim') ? 1 : 0; F.heroU.uSee.value = F.backU.uSee.value = SEE / 4;
   camera.position.set(cx, cy, CAMD); camera.rotation.set(0, 0, 0); camera.updateMatrixWorld(); SU.uCam.value.copy(camera.position);
   hud.depth = Math.max(0, -p.y * Z.M_PER_UNIT); hud.lamp = p.lamp; hud.boost = boostLock; hud.glow = FX.hud;
   mFinal.uniforms.uVig.value = 0.36 + 0.22 * clamp(-cam.y / 700, 0, 1);
@@ -344,6 +345,10 @@ function draw() {
   $('zone').textContent=['有光層','薄明層','無光層'][zoneWas];
   $('flow').textContent=!current?'流体 非対応':enabled?'流体 ON':'流体 OFF';
   const sh = on('shadow'); if (sh !== shadowState) { shadowState = sh; S.lamp.l.castShadow = sh; }
+  S.rockPillars.visible=FX.on&&!FX.old&&!FX.prior;
+  S.oldPillars.visible=!S.rockPillars.visible;
+  bio.update(renderer,scene,mkRT,on('bio')?j:null,sh);
+  F.updateLights();
   for (const m of F.snow) m.visible = on('snow');
   renderer.setClearColor(col, 1);
   rift(tSec,sim.p,center,tSec-pulseAt,riftOn(),contact);
@@ -403,6 +408,7 @@ addEventListener('keydown', e => {
   if(e.code==='Escape'&&watching){watch();return;}
   if(e.code==='KeyV'){FX.on=true;FX.prior=false;FX.old=!FX.old;fxUI();return;}
   if(e.code==='KeyJ'&&!FX.old&&!FX.prior){FX.on=true;FX.glass=!FX.glass;fxUI();return;}
+  if(e.code==='KeyI'&&glassOn()){FX.bio=!FX.bio;fxUI();return;}
   if(e.code==='KeyT'&&glassOn()){FX.optics=!FX.optics;fxUI();return;}
   if(e.code==='KeyB'){compare();return;}
   if(e.code==='KeyR'){hold();return;}
@@ -473,14 +479,14 @@ $('compare').onclick=compare;
 $('hold').onclick=hold;
 function fxUI() {
   redraw=true;
-  $('compare').textContent=FX.old?'0.1.0':FX.prior?'旧 0.2.0':'新 0.4.1';
+  $('compare').textContent=FX.old?'0.1.0':FX.prior?'旧 0.2.0':'新 0.5.0';
   $('compare').classList.toggle('old',FX.old||FX.prior);
  const box = $('fxList'); box.innerHTML = '';
   const stats=document.createElement('div');stats.id='stats';stats.className='shint';box.appendChild(stats);info();
   const row0 = document.createElement('div'); row0.className = 'wrow'; row0.innerHTML = '<span>移動</span>';
   WARP.forEach((q, i) => { const b = document.createElement('button'); b.className = 'wbtn'; b.textContent = q[2]; b.addEventListener('click', () => warp(i)); row0.appendChild(b); }); box.appendChild(row0);
   for (const [k, name] of FXKEYS) { const b = document.createElement('button'); b.className = 'pbtn' + (FX[k] ? ' on' : '') + (k === 'on' ? ' master' : ''); b.textContent = name + '：' + (FX[k] ? 'ON' : 'OFF');
-    if (((FX.prior||FX.old)&&['swell','art','crest','rift','glass','optics','diffuseBell','drift'].includes(k)) || ((k==='optics'||k==='diffuseBell')&&!FX.glass)||(k==='drift'&&(!FX.glass||!FX.flow||!current))||(k==='crest'&&!FX.swell)|| (k==='fine'&&!FX.scatter)|| (k !== 'on' && (!FX.on || (FX.old&&['scatter','fine','absorb','refract','film'].includes(k))))) b.disabled = true; b.addEventListener('click', () => { FX[k] = !FX[k]; fxUI(); }); box.appendChild(b); }
+    if (((FX.prior||FX.old)&&['swell','art','crest','rift','bio','glass','optics','diffuseBell','drift'].includes(k)) || ((k==='bio'||k==='optics'||k==='diffuseBell')&&!FX.glass)||(k==='drift'&&(!FX.glass||!FX.flow||!current))||(k==='crest'&&!FX.swell)|| (k==='fine'&&!FX.scatter)|| (k !== 'on' && (!FX.on || (FX.old&&['scatter','fine','absorb','refract','film'].includes(k))))) b.disabled = true; b.addEventListener('click', () => { FX[k] = !FX[k]; fxUI(); }); box.appendChild(b); }
   const row = document.createElement('label'); row.className = 'srow'; row.innerHTML = '<span>主人公の見え方：<b id="seeVal"></b></span><input type="range" min="0" max="4" step="1">';
   const sl = row.querySelector('input'); sl.value = SEE; row.querySelector('b').textContent = SEENAME[SEE]; sl.addEventListener('input', () => { redraw=true;SEE = +sl.value;F.heroU.uSee.value=F.backU.uSee.value=SEE/4; $('seeVal').textContent = SEENAME[SEE]; }); box.appendChild(row);
   const hint = document.createElement('div'); hint.className = 'shint'; hint.textContent = '後ろのもや・縁の光の下限・服の暗部の3つを一緒に動かす'; box.appendChild(hint);

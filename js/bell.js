@@ -41,14 +41,15 @@ function medusae(T,scene){
  gl_FragColor=vec4(mix(b,b.brg,hue)*(.68+strength*.45),1.);}`}));
  m.renderOrder=4;scene.add(m);list.push({x,y,size,z,m,u})
  }
- const sources=list.map(()=>new T.Vector4());
+ const sources=list.map(()=>new T.Vector4()),emission=new Float32Array(list.length);
  return (t,p,flow,boost,giant)=>{let near,d=1e9,i=0;for(let o of list){
  let time=t+o.x,x=o.x+9*Math.sin(time*.42),y=o.y+6*Math.sin(time*.74);
  o.m.position.set(x,y-54*o.size,o.z);o.m.rotation.z=-.17+.1*Math.sin(time*.5);
  o.u.clock.value=time;o.u.strength.value=boost+.16*Math.sin(time*2.8);o.u.field.value=flow?.vel||null;o.u.live.value=flow?1:0;
  o.m.visible=i!==0||!giant;
  if(i===0 && giant){ x=giant.x; y=giant.y; }
+ emission[i]=.68+.45*o.u.strength.value;
  sources[i].set(x,y+14*o.size,i===0&&giant?giant.z:o.z,o.size);
  i++;
- if(Math.hypot(p.y-y,p.x-x)<d){d=Math.hypot(p.y-y,p.x-x);near={x,y,sources}}}return near}
+ if(Math.hypot(p.y-y,p.x-x)<d){d=Math.hypot(p.y-y,p.x-x);near={x,y,sources,emission}}}return near}
 }

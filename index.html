@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-<title>LUMEN DRIFT — 玻璃の鼓動 v0.4.1</title>
+<title>LUMEN DRIFT — 生きた光 v0.5.0</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="css/style.css">
 </head>
@@ -11,13 +11,13 @@
 <div id="frame">
   <div id="view"><canvas id="c"></canvas></div>
   <canvas id="hud"></canvas>
-  <div id="ver"></div><div id="brand"><i></i>LUMEN DRIFT<small>玻璃の鼓動　v0.4.1</small></div>
+  <div id="ver"></div><div id="brand"><i></i>LUMEN DRIFT<small>生きた光　v0.5.0</small></div>
 <div id="perf" title="描画フレームレート / WebGL出力 / 舞台の内部解像度">
   <b id="rate">— FPS</b><span>出力 <strong id="outRes"></strong></span><span>内部 <strong id="baseRes"></strong></span>
 </div>
 <div id="read"><strong id="depth"></strong><small id="zone"></small></div>
 <div id="hint">左側で遊泳　　右側で水をかき混ぜる</div><nav><button id="jump">水域を移動</button><button id="flow">流体 ON</button><button id="ping">光波</button><button id="watch" title="C" hidden>観察</button></nav><button id="clean" aria-label="表示切替">HUD</button>
-  <div id="lab"><button id="compare" title="B">玻璃の鼓動</button><button id="hold" title="R">停止</button></div><div id="note"></div>
+  <div id="lab"><button id="compare" title="B">生きた光</button><button id="hold" title="R">停止</button></div><div id="note"></div>
   <button id="fxBtn">演出：ON</button>
   <button id="fsBtn">全画面：OFF</button>
   <div id="fxPanel">
@@ -39,7 +39,7 @@
       <button id="bootReload" hidden>再読みこみ</button>
     </div>
   </div>
-  <div id="bar">WASD　遊泳　　Space　加速　　F　灯　　Q　光波　　C　観察　　1 – 3　水域　　B　比較　　R　停止　　M　消音　　H　表示</div>
+  <div id="bar">WASD　遊泳　　Space　加速　　F　灯　　Q　光波　　C　観察　　I　生物光　　1 – 3　水域　　B　比較　　R　停止　　M　消音　　H　表示</div>
 </div>
 <script>
 // 起動の見張り：スクリプトが1本でも読みこめない・起動中にエラーが出る・起動が終わらない、のどれでも、黒い箱のまま黙らずに理由と「再読みこみ」を出す
@@ -56,6 +56,7 @@
 <script src="js/sim.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/diver.js"></script>
+<script src="js/biolight.js"></script>
 <script src="js/stage.js"></script>
 <script src="js/fx.js"></script>
 <script src="js/hud.js"></script>

@@ -61,6 +61,12 @@ with sync_playwright() as pw:
                 save(name)
                 return p.screenshot()
             ref=shot('new')
+            p.keyboard.press('i')
+            assert shot('bio-off')!=ref
+            assert not p.evaluate('__game.S.bio.u.bioOn.value')
+            p.keyboard.press('i')
+            assert shot('bio-on')==ref
+            assert p.evaluate('__game.S.bio.u.bioShadow.value')
             p.keyboard.press('t')
             assert not p.evaluate('__game.FX.optics')
             assert shot('optics-off')!=ref
@@ -69,6 +75,7 @@ with sync_playwright() as pw:
             p.keyboard.press('j')
             assert not p.evaluate('__game.FX.glass')
             assert shot('old')!=ref
+            assert not p.evaluate('__game.S.bio.u.bioOn.value')
             p.keyboard.press('j')
             assert shot('restored')==ref
             for key in ['diffuseBell','drift']:
@@ -83,6 +90,14 @@ with sync_playwright() as pw:
             p.keyboard.press('h')
             check_meter()
         else:
+            tap('#fxBtn')
+            toggle=p.locator('#fxList button',has_text='生物の動的照明')
+            for state in [False,True]:
+                toggle.tap()
+                p.evaluate('__game.draw()')
+                assert p.evaluate('__game.S.bio.u.bioOn.value')==state
+                assert p.evaluate('__game.sim.frame')==frame
+            p.evaluate("document.querySelector('#fxBtn').click()")
             tap('#watch')
             p.evaluate('__game.fast(60)')
         assert p.evaluate('__game.observation.zoom')==1

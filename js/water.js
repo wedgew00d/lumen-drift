@@ -1,9 +1,9 @@
 // Single-scattering approximation in the stage's world units (4 units / metre).
 // The light buffer spans the scene grid, not the display resolution.
-function waterLight(T, material, make, pass, noise) {
+function waterLight(T, material, make, pass, noise, bio) {
   const slot=value=>({value});
   const u={
-    depthMap:slot(null), noise, eye:slot(new T.Vector3()), size:slot(new T.Vector2()),
+    ...bio.u,depthMap:slot(null), noise, eye:slot(new T.Vector3()), size:slot(new T.Vector2()),
     lamp:slot(new T.Vector3()), axis:slot(new T.Vector3()), lampPower:slot(0),
     lightVP:slot(new T.Matrix4()), lampZ:slot(null), shadows:slot(false),
     time:slot(0), steps:slot(24), dye:slot(null), live:slot(false),
@@ -11,6 +11,7 @@ function waterLight(T, material, make, pass, noise) {
   };
   const volume=material(`
     #include <packing>
+    ${bio.volume}
     varying vec2 v;
     uniform sampler2D depthMap,noise,lampZ,dye;
     uniform mat4 lightVP;
@@ -79,6 +80,7 @@ function waterLight(T, material, make, pass, noise) {
           ins+=tint*glow*power;
         }
         if(p.y < -520.){
+          if(bioOn)ins+=bioWater(p);
           // Fine blue light scattered below the bell. Sample on a flared cone.
           vec2 q=eye.xy+ray.xy*250.-jelly.xy;
           float rim=q.x/(1.+max(-q.y,0.)*.004)+4.*sin(q.y*.043+time)+.042*b.z;

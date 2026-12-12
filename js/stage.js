@@ -21,10 +21,10 @@ function water(y) { y = clamp(y, -1100, 0); let i = 1; while (i < WATER.length -
 
 G.Stage = { build, hash2, pnoise, fbm, water };
 
-function build(THREE) {
+function build(THREE,bio) {
   const scene = new THREE.Scene(); scene.fog = new THREE.FogExp2(0x0b1520, 0.002);
   const SU = { tNoise: { value: null }, uTime: { value: 0 }, uSun: { value: new THREE.Vector3() }, uCaus: { value: 1 }, uCam: { value: new THREE.Vector3() }, uFogC: { value: new THREE.Vector3() }, uFogD: { value: 0.002 } };
-  const S = { scene, SU, lights: [], halos: [], shafts: [], sil: [], jellies: [], water, WORLD: 660 };
+  const S = { scene, SU, bio, lights: [], halos: [], shafts: [], sil: [], jellies: [], water, WORLD: 660 };
   const rnd = mulberry(4242);
 
   // ---- ドットのテクスチャ ----
@@ -56,11 +56,12 @@ function build(THREE) {
   function hook(m, v) {
     m.customProgramCacheKey = () => 'uw' + (v.top ? 1 : 0) + (v.sway || 0) + (v.rim?'rim':'');
     m.onBeforeCompile = sh => {
+      Object.assign(sh.uniforms,bio.u);
       sh.uniforms.tNoise = SU.tNoise; sh.uniforms.uTime = SU.uTime; sh.uniforms.uSun = SU.uSun; sh.uniforms.uCaus = SU.uCaus;
       sh.vertexShader = 'varying vec3 vWp; uniform float uTime;\n' + sh.vertexShader
         .replace('#include <begin_vertex>', '#include <begin_vertex>\n' + (v.sway ? ' transformed.x += sin(uTime * 1.1 + position.x * 0.07 + position.y * 0.035 + position.z * 0.05) * ' + v.sway.toFixed(1) + ' * uv.y * uv.y;' : ''))
         .replace('#include <project_vertex>', '#include <project_vertex>\n vWp = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-      sh.fragmentShader = 'uniform sampler2D tNoise; uniform float uTime, uCaus; uniform vec3 uSun; varying vec3 vWp;\n' + sh.fragmentShader
+      sh.fragmentShader = bio.surface+'uniform sampler2D tNoise; uniform float uTime, uCaus; uniform vec3 uSun; varying vec3 vWp;\n' + sh.fragmentShader
         .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + (v.top ? ' { float tk = smoothstep(0.5, 0.9, normal.y); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.2, 1.15, 0.98) + 0.03, tk * 0.85); }' : ''))
         .replace('gl_FragColor = vec4( outgoingLight, diffuseColor.a );', `
           { float cz = smoothstep(-470.0, -30.0, vWp.y) * uCaus;
@@ -83,6 +84,16 @@ function build(THREE) {
             outgoingLight+=vec3(.018,.25,.37)*fall*(.05+ledge*.28+
               max(0.,normal.y)*.34+abs(normal.x)*.66)*(.3+.8*crag);
           `:''}
+          if(bioOn){
+            vec3 Nw=inverseTransformDirection(normal,viewMatrix);
+            vec3 bounced=bioSurface(vWp,Nw,diffuseColor.rgb,roughnessFactor);
+            #ifdef USE_COLOR
+              // Wet edges on the faceted basalt. Dark faces stay in silhouette.
+              float ledge=smoothstep(.2,.85,Nw.y);
+              bounced*=vec3(1.14,1.22,1.36)+ledge*.53;
+            #endif
+            outgoingLight+=bounced;
+          }
           gl_FragColor = vec4( outgoingLight, diffuseColor.a );`);
     };
   }
@@ -141,8 +152,72 @@ function build(THREE) {
   function pillar(z, x, y, D, h, w) { let yy = y; const n = Math.max(2, Math.round(h / 14)); for (let i = 0; i < n; i++) { const hh = h / n, k = 1 - i / n * 0.6, ww = w * k + (hash2(x + i, D) - 0.5) * 6;
       rows[z].push([x - ww / 2 + (hash2(i, x) - 0.5) * 5, x + ww / 2, yy, yy + hh, D - ww * 0.35, D + ww * 0.35]); yy += hh; } }
   for (const [x, D, h, w] of [[150, 190, 120, 46], [250, 330, 160, 60], [430, 260, 96, 52], [520, 480, 170, 70], [40, 420, 150, 64], [330, 560, 130, 80], [610, 180, 70, 40]]) pillar(0, x, -204, D, h, w);
-  for (const [x, D, h, w] of [[150, 120, 90, 34], [470, 150, 130, 40], [250, 176, 60, 30], [560, 90, 70, 30], [80, 60, 50, 26], [236, 52, 118, 34], [440, 44, 76, 30], [520, 26, 44, 24], [120, 30, 150, 30], [384, 110, 190, 44]]) pillar(2, x, SEABED, D, h, w);
+  const start=rows[2].length, anchors=[[150, 120, 90, 34], [470, 150, 130, 40], [250, 176, 60, 30], [560, 90, 70, 30], [80, 60, 50, 26], [236, 52, 118, 34], [440, 44, 76, 30], [520, 26, 44, 24], [120, 30, 150, 30], [384, 110, 190, 44]];
+  for(const [x,D,h,w] of anchors)pillar(2,x,SEABED,D,h,w);
   const rockOpt = { roughness: 0.88 }, mRock = [std(tRock, Object.assign({ color: 0xfff2dc }, rockOpt), { top: 1 }), std(tRock, Object.assign({ color: 0xb4c0cc }, rockOpt), { top: 1 }), std(tRock, Object.assign({ color: 0x8c88a4 }, rockOpt), { top: 1 })];
+  // The existing deep pillars stand behind the playable plane. Build chipped
+  // rings at those anchors so grazing light has a broken silhouette to pick up.
+  function basalt(anchors,material){
+    const rng=mulberry(5107),xyz=[],uv=[],colors=[];
+    function vertex(v,k){
+      xyz.push(...v);
+      uv.push((v[0]+.64*v[2])/96, v[1]/96);
+      colors.push(k*.86,k*.95,k);
+    }
+    function tri(a,b,c,k){vertex(a,k);vertex(b,k);vertex(c,k);}
+    function spire(x,d,h,width,slant){
+      const n=7+Math.floor(3*rng()), base=rng()*6;
+      const edges=Array.from({length:n},(_,i)=>{
+        const a=base+6.283*(i+.35*rng())/n,r=.73+.43*rng();
+        return [Math.cos(a)*r,Math.sin(a)*r,rng()-.5];
+      });
+      let last;
+      function ring(y,r,bias){
+        const cx=x+slant*y/h,cz=-d+Math.sin(y*.05)*width*.046;
+        const loop=edges.map(([dx,dz,dy])=>[
+          cx+dx*r, SEABED+y+width*(dx*.16+dy*.19), Math.min(-8,cz+dz*r*.72)
+        ]);
+        if(last)for(let i=0;i<n;i++){
+          const j=(i+1)%n,k=(.73+rng()*.24)*bias;
+          tri(last[i],loop[i],last[j],k);
+          tri(last[j],loop[i],loop[j],k);
+        }
+        last=loop;
+      }
+      ring(-width*.36,width*.64,1);
+      for(let t=.09;t<.9;t+=.08+.17*rng()){
+        const r=width*(.64-.39*t)*(.78+.37*rng());
+        ring(t*h,r,.88);ring(t*h+1.3,r*.84,.61);
+        ring(t*h+2.2,r*.98,.98);
+      }
+      ring(h-width*.14,width*.24,.8);
+      ring(h,width*.15,1.14);
+      for(let i=1;i<n-1;i++)tri(last[0],last[i+1],last[i],1.1);
+    }
+    for(const [x,d,h,w] of anchors){
+      const slant=(rng()-.5)*w*.76;
+      spire(x,d,h,w,slant);
+      for(let i=0;i<5;i++){
+        const a=i*2.4,scale=.34+.39*rng();
+        spire(x+Math.cos(a)*w*.46,d+Math.sin(a)*w*.33,h*(.31+.62*rng()),w*scale,slant+Math.cos(a)*w*.27);
+      }
+    }
+    const geo=new THREE.BufferGeometry();
+    geo.setAttribute('position',new THREE.Float32BufferAttribute(xyz,3));
+    geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+    geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+    geo.computeVertexNormals();
+    return add(new THREE.Mesh(geo,material),{cast:true});
+  }
+  // Keep the coral-red interior and the tentacles clear of near-white ridges.
+  const litAnchors=anchors.map(([x,d,h,w])=>{
+    if(x===384)return [339,d,171,w];
+    if(x===560)return [x,d,166,w+17];
+    if(x===236)return [x,d,146,w];
+    return [x,d,h,w];
+  });
+  S.rockPillars=basalt(litAnchors,std(tRock,{color:0x9da6ba,roughness:.77,vertexColors:true}));
+  S.oldPillars=merge(rows[2].splice(start),mRock[2],{cast:true});
   // A second cut of the canyon leaves the physical edges at D=0 intact.
   for (let z=0;z<3;z++) {
     const mesh=merge(rows[z],mRock[z],{cast:true});
