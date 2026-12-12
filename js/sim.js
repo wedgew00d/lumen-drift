@@ -16,12 +16,68 @@ for (let r = 0; r < ROWS; r++) { const q = prof(-(r + 0.5) * ROW);
   L[r] = Math.round((q[0] + (vn(r * 0.33, 1) - 0.5) * 34 + (hash(r, 5) - 0.5) * 12) / 4) * 4;
   R[r] = Math.round((q[1] + (vn(r * 0.29, 2) - 0.5) * 34 + (hash(r, 6) - 0.5) * 12) / 4) * 4;
   if (R[r] - L[r] < 116) { const m = (L[r] + R[r]) / 2; L[r] = Math.round((m - 58) / 4) * 4; R[r] = L[r] + 116; } }
-function solid(x, y) { if (y <= SEABED) return true; if (y >= 0) return false; const r = Math.min(ROWS - 1, Math.floor(-y / ROW)); return x < L[r] || x > R[r]; }
+// Positive samples are rock. The grid diagonal and interpolation here also
+// define the zero crossings used by the cliff mesh and the fluid mask.
+const WORLD=1200, DEEP=47*ROW, STEP=4, COLS=WORLD/STEP+1;
+const FLOW_W=Math.round(WORLD/3.75), FLOW_H=Math.round(-SEABED/3.75);
+const field=new Float32Array(COLS*((-SEABED-DEEP)/STEP+1));
+const caveX=618;
+const ceiling=[[550,777],[591,788],[637,829],[673,810],[716,831],[775,806],[803,778],
+ [834,797],[880,769],[920,754],[959,694],[1000,739],[1044,722],[1100,757],[1154,814]];
+const bed=[[550,968],[595,992],[645,970],[703,987],[740,996],[814,974],[846,938],
+ [899,963],[930,954],[964,947],[998,929],[1027,943],[1063,966],[1117,941],[1162,887]];
+function along(keys,x){
+  for(let i=1;i<keys.length;i++)if(x<=keys[i][0]){
+    const [a,b]=keys[i-1],[c,d]=keys[i];
+    return b+(d-b)*clamp((x-a)/(c-a),0,1);
+  }
+  return keys[keys.length-1][1];
+}
+const ridges=(x,k)=>17*(vn(x/31,k)-.5)+9*(vn(x/11,k+1)-.5)+5*(vn(x/4,k+2)-.5);
+const roof=x=>along(ceiling,x)+ridges(x,111)+16*Math.pow(vn(x/15,80),6);
+const floorAt=x=>along(bed,x)+ridges(x,71)*.6;
+function floorDepth(x){
+  const delta=clamp((Math.abs(x-340)-19)/40,0,1);
+  return 1044-delta*(3+17*vn(x/44,34)+5*vn(x/8,31));
+}
+function shape(x,d){
+  const blend=clamp((d-DEEP)/44,0,1);
+  const [a,b]=prof(-d);
+  const left=L[46]+blend*(a+ridges(d,20)-L[46]);
+  const right=R[46]+blend*(b+ridges(d,25)-R[46]);
+  const shaft=Math.max(left-x,x-right,d-floorDepth(x));
+  if(x<500||d<665)return shaft;
+  const end=1158-((d-852)/15)**2+ridges(d,62);
+  const hall=Math.max(545-x,x-end,roof(x)-d,d-floorAt(x));
+  // A long spur separates the two routes. Both ends are open.
+  const spine=912+7*Math.sin(x*.046)+4*vn(x/9,14);
+  const shelf=1-Math.hypot((x-734)/81,(d-spine)/(21+9*vn(x/24,17)));
+  return Math.max(Math.min(shaft,hall),shelf*28);
+}
+for(let d=DEEP;d<=-SEABED;d+=STEP)for(let x=0;x<=WORLD;x+=STEP)
+  field[(d-DEEP)/STEP*COLS+x/STEP]=shape(x,d);
+function terrain(x,d){
+  const gx=clamp(x,0,WORLD)/STEP,gy=(clamp(d,DEEP,-SEABED)-DEEP)/STEP;
+  const ix=Math.min(COLS-2,Math.floor(gx)),iy=Math.min((-SEABED-DEEP)/STEP-1,Math.floor(gy));
+  const a=ix+iy*COLS,fx=gx-ix,fy=gy-iy;
+  const p=field[a],q=field[a+1],r=field[a+COLS],s=field[a+COLS+1];
+  const value=fx+fy<=1?p+(q-p)*fx+(r-p)*fy:s+(r-s)*(1-fx)+(q-s)*(1-fy);
+  return value+Math.max(0,d+SEABED,-x,x-WORLD);
+}
+function solid(x,y){
+  if(y<=SEABED)return true;
+  if(y>=0)return false;
+  if(-y>=DEEP)return terrain(x,-y)>=0;
+  const row=Math.floor(-y/ROW);
+  return x<L[row]||x>R[row];
+}
+const inCave=p=>p.x>=caveX && -p.y>=DEEP;
+const fieldUV='vec2 swimUV(vec2 p){return p/vec2('+WORLD+'.0,'+(-SEABED)+'.0)+vec2(0.,1.);}';
 const ZONES = [{ y: 0, name: '有光層', en: 'SUNLIGHT ZONE' }, { y: -215, name: '薄明層', en: 'TWILIGHT ZONE' }, { y: -566, name: '無光層', en: 'MIDNIGHT ZONE' }];
 const zoneAt = y => y > ZONES[1].y ? 0 : y > ZONES[2].y ? 1 : 2;
 
-// 魚の群れ（1種を2か所）。箱は [x0, x1, y0, y1, D0, D1]
-const SCHOOLS = [{ n: 46, box: [120, 540, -186, -52, -8, 170] }, { n: 34, box: [100, 570, -960, -650, 0, 170] }];
+// 魚の群れ（1種を3か所）。箱は [x0, x1, y0, y1, D0, D1]
+const SCHOOLS = [{ n: 46, box: [120, 540, -186, -52, -8, 170] }, { n: 34, box: [100, 570, -960, -650, 0, 170] }, { n: 17, box: [837, 1060, -875, -789, 36, 102] }];
 
 function create() {
   const rnd = mulberry(20261209), s = { p: { x: 300, y: -48, vx: 0, vy: 0, face: 1, lean: 0.3, aim: -0.1, ph: 0, spd: 0, boost: false, lamp: true, t: 0, breath: 50, exh: 0, lampWas: false },
@@ -30,7 +86,10 @@ function create() {
     s.fish.push({ k, x: b[0] + (b[1] - b[0]) * (0.3 + rnd() * 0.4), y: b[2] + (b[3] - b[2]) * (0.3 + rnd() * 0.4), d: b[4] + (b[5] - b[4]) * rnd(), vx: Math.cos(a), vy: Math.sin(a) * 0.3, vd: 0, ph: rnd() * 6.283, sz: 0.85 + rnd() * 0.4, fear: 0 }); } });
   return s;
 }
-const hitBody = (x, y) => solid(x - 6, y - 7) || solid(x + 6, y - 7) || solid(x - 6, y + 7) || solid(x + 6, y + 7) || solid(x - 6, y) || solid(x + 6, y);
+function hitBody(x,y){
+  for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)if(solid(x+6*i,y+7*j))return true;
+  return false;
+}
 function bubble(s, x, y, big) { if (s.bubbles.length > 110) return; const r = s.rnd; s.bubbles.push({ x: x + (r() - 0.5) * 3, y, vx: (r() - 0.5) * 0.4, vy: 0.25 + r() * 0.2, r: big ? (r() < 0.3 ? 3 : 2) : (r() < 0.25 ? 2 : 1), w: r() * 6.283, life: 520 }); }
 
 function step(s, inp) {
@@ -75,5 +134,5 @@ function step(s, inp) {
     f.x += f.vx; f.y += f.vy; f.d += f.vd; if (f.y > -8) { f.y = -8; f.vy = -Math.abs(f.vy); }
     f.ph += 0.2 + sp * 0.35; }
 }
-G.DiveSim = { create, step, solid, L, R, ROW, ROWS, SEABED, TOP, ZONES, zoneAt, SCHOOLS, M_PER_UNIT, hash, vn, mulberry };
+G.DiveSim = { create, step, fieldUV, solid, hitBody, terrain, inCave, floorDepth, roof, floorAt, WORLD, DEEP, STEP, FLOW_W, FLOW_H, L, R, ROW, ROWS, SEABED, TOP, ZONES, zoneAt, SCHOOLS, M_PER_UNIT, hash, vn, mulberry };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

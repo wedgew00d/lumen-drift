@@ -12,6 +12,7 @@ function waterLight(T, material, make, pass, noise, bio) {
   const volume=material(`
     #include <packing>
     ${bio.volume}
+    ${DiveSim.fieldUV}
     varying vec2 v;
     uniform sampler2D depthMap,noise,lampZ,dye;
     uniform mat4 lightVP;
@@ -54,7 +55,7 @@ function waterLight(T, material, make, pass, noise, bio) {
         vec3 p=eye+ray*d;
         if(p.y>0.)continue;
         float den=haze(p);
-        if(live&&abs(p.z)<36.)den+=.55*min(1.,texture2D(dye,vec2(p.x/660.,1.+p.y/1044.)).r);
+        if(live&&abs(p.z)<36.)den+=.55*min(1.,texture2D(dye,swimUV(p.xy)).r);
         vec3 ins=vec3(0.);
         if(p.y>-530.){
           float k=sun(p,eye.xy+ray.xy*250.)*exp(.007*p.y)*smoothstep(-530.,-290.,p.y);

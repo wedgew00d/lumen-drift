@@ -10,7 +10,7 @@ with sync_playwright() as pw:
     errors=[]
     p.on('pageerror',lambda e: errors.append(str(e)))
     p.on('console',lambda m: errors.append(m.text) if m.type=='error' else None)
-    p.goto(src.as_uri()+'?manual')
+    p.goto(src.as_uri()+'?manual#deep')
     p.wait_for_function('window.__ready')
     # An off-axis light reaches the bell after about one second.
     p.evaluate('__game.fast(150)')

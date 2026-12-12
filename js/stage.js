@@ -24,7 +24,7 @@ G.Stage = { build, hash2, pnoise, fbm, water };
 function build(THREE,bio) {
   const scene = new THREE.Scene(); scene.fog = new THREE.FogExp2(0x0b1520, 0.002);
   const SU = { tNoise: { value: null }, uTime: { value: 0 }, uSun: { value: new THREE.Vector3() }, uCaus: { value: 1 }, uCam: { value: new THREE.Vector3() }, uFogC: { value: new THREE.Vector3() }, uFogD: { value: 0.002 } };
-  const S = { scene, SU, bio, lights: [], halos: [], shafts: [], sil: [], jellies: [], water, WORLD: 660 };
+  const S = { scene, SU, bio, lights: [], halos: [], shafts: [], sil: [], jellies: [], water, WORLD: Z.WORLD };
   const rnd = mulberry(4242);
 
   // ---- ドットのテクスチャ ----
@@ -146,8 +146,12 @@ function build(THREE,bio) {
   const Bk = r => r < 17 ? null : r < 47 ? 62 + Math.floor(hash2(r, 55) * 4) * 12 : 196 + Math.floor(hash2(r, 57) * 5) * 16;      // 奥の壁の位置（浅瀬には無い＝外海へ抜ける）
   S.Bk = Bk;
   for (let r = 0; r < ROWS; r++) { const y1 = -r * ROW, y0 = y1 - ROW, z = rows[zoneOf(r)];
+    if(r>=47){
+      z.push([-240,Z.WORLD+240,y0,y1,Bk(r),720]);
+      continue;
+    }
     z.push([-360, L[r], y0, y1, Dfl(r), 720]); z.push([R[r], 1020, y0, y1, Dfr(r), 720]); if (Bk(r) !== null) z.push([L[r], R[r], y0, y1, Bk(r), 720]); }
-  rows[2].push([-360, 1020, SEABED - 220, SEABED, -170, 720]);
+
   // 段を積んだ岩の柱（浅瀬の奥、洞の中）
   function pillar(z, x, y, D, h, w) { let yy = y; const n = Math.max(2, Math.round(h / 14)); for (let i = 0; i < n; i++) { const hh = h / n, k = 1 - i / n * 0.6, ww = w * k + (hash2(x + i, D) - 0.5) * 6;
       rows[z].push([x - ww / 2 + (hash2(i, x) - 0.5) * 5, x + ww / 2, yy, yy + hh, D - ww * 0.35, D + ww * 0.35]); yy += hh; } }
@@ -234,7 +238,7 @@ function build(THREE,bio) {
   S.openRift.visible=false;
   // 砂：棚の上、縦穴の口の奥、海底
   const mSand = std(tSand, { roughness: 0.92 });
-  floor(R[17], 1020, Dfr(17), 720, -203.7, mSand); floor(-360, R[17], Bk(17), 720, -203.7, mSand); floor(-360, 1020, -170, 300, SEABED + 0.3, std(tSand, { roughness: 0.92, color: 0xb8b4c8 }));
+  floor(R[17], 1020, Dfr(17), 720, -203.7, mSand); floor(-360, R[17], Bk(17), 720, -203.7, mSand);
 
   // ---- 生き物と草：絵をコードで作る ----
   // 枝珊瑚：根もとから枝分かれさせて描く
@@ -281,18 +285,22 @@ function build(THREE,bio) {
   for (let r = 1; r < ROWS; r++) { const y = -r * ROW, z = zoneOf(r);
     backPlants=r>=36&&r<=47;
     if (L[r] - L[r - 1] >= 8) { const n = Math.min(4, 1 + ((L[r] - L[r - 1]) / 16 | 0)); for (let i = 0; i < n; i++) plant(z, L[r - 1] + 4 + rnd() * (L[r] - L[r - 1] - 8), y, rnd() < 0.3 ? -6 - rnd() * 12 : 6 + rnd() * 34); }
-    if (R[r - 1] - R[r] >= 8 && r !== 17) { const n = Math.min(4, 1 + ((R[r - 1] - R[r]) / 16 | 0)); for (let i = 0; i < n; i++) plant(z, R[r] + 4 + rnd() * (R[r - 1] - R[r] - 8), y, rnd() < 0.3 ? -6 - rnd() * 12 : 6 + rnd() * 34); }
+    if (R[r - 1] - R[r] >= 8 && r !== 17 && (r<65||r>82)) { const n = Math.min(4, 1 + ((R[r - 1] - R[r]) / 16 | 0)); for (let i = 0; i < n; i++) plant(z, R[r] + 4 + rnd() * (R[r - 1] - R[r] - 8), y, rnd() < 0.3 ? -6 - rnd() * 12 : 6 + rnd() * 34); }
     backPlants=r>=20&&r<=47;
     const b0 = Bk(r - 1), b1 = Bk(r); if (b0 !== null && b1 !== null && b0 - b1 >= 10) for (let i = 0; i < 2; i++) plant(z, L[r] + 10 + rnd() * (R[r] - L[r] - 20), y, b1 + 3 + rnd() * (b0 - b1 - 5));
     backPlants=false;
     if (z === 2 && b1 !== null && rnd() < 0.4) sprite(pick(mLichen), L[r] + 30 + rnd() * (R[r] - L[r] - 60), y - 11, b1 - 0.5, rnd() < 0.5); }
   for (let i = 0; i < 34; i++) plant(0, R[17] + 12 + rnd() * (R[16] - R[17] - 20), -203.7, i < 6 ? -14 + rnd() * 10 : 8 + rnd() * rnd() * 520);       // 棚の上
   for (let i = 0; i < 26; i++) plant(0, -40 + rnd() * (R[17] + 20), -203.7, Bk(17) + 8 + rnd() * 460);                                                                  // 縦穴の口の奥
-  for (let i = 0; i < 30; i++) plant(2, 60 + rnd() * 560, SEABED + 0.3, i < 5 ? -22 + rnd() * 12 : 10 + rnd() * 180);                                                // 海底
-  for (const [x, D] of [[112, -74], [128, -80], [548, -86], [566, -78]]) sprite(mKelpFg, x, SEABED, D, x % 3 === 0, 10);                                                             // いちばん手前を横切る、暗い昆布
+  for (let i = 0; i < 30; i++) {const x=60+rnd()*514;plant(2,x,-Z.floorDepth(x)+.3,i<5?-22+rnd()*12:10+rnd()*180);}                                                // 海底
+  // Keep the tall foreground kelp in the west. The two fronds at the
+  // fork sit behind the diver so the lower path remains legible.
+  for (const [x, D] of [[112, -74], [128, -80]]) sprite(mKelpFg, x, -Z.floorDepth(x), D, x % 3 === 0, 10);
+  sprite(mKelp[1],540,-Z.floorDepth(540),54,false,8);
+  sprite(mWeedDark[0],557,-Z.floorDepth(557),44,true,4);
   S.closedPlants=[];flushSprites(oldPlants);flushSprites();
   // 海底の石
-  { const m = std(tRock, { color: 0x7c7890, roughness: 0.9, flatShading: true }); for (let i = 0; i < 12; i++) { const r = 6 + rnd() * 12, g = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 0), m); g.position.set(70 + rnd() * 540, SEABED + r * 0.3, -(-20 + rnd() * 200)); g.scale.y = 0.6; g.rotation.set(rnd() * 6, rnd() * 6, 0); add(g, { cast: true }); } }
+  { const m = std(tRock, { color: 0x7c7890, roughness: 0.9, flatShading: true }); for (let i = 0; i < 12; i++) { const r = 6 + rnd() * 12, g = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 0), m); const x=70+rnd()*500;g.position.set(x,-Z.floorDepth(x)+r*.3, -(-20 + rnd() * 200)); g.scale.y = 0.6; g.rotation.set(rnd() * 6, rnd() * 6, 0); add(g, { cast: true }); } }
 
   // ---- 海底の観測ビーコン（暖色の点滅。洞の青緑との対比を作る） ----
   { const bx = 340, by = SEABED, mM = std(tMetal, { roughness: 0.5, metalness: 0.4 }), mH = std(tHaz, { roughness: 0.55, metalness: 0.2 });
@@ -348,6 +356,9 @@ function build(THREE,bio) {
     const bl = (t % 2.6) < 0.22 || ((t % 2.6) > 0.4 && (t % 2.6) < 0.56) ? 1 : 0.1; S.beacon.mat.color.set(0xffa040).multiplyScalar(3 * bl); S.beacon.light.l.intensity = S.beacon.light.base * bl; S.beacon.halo.k = 0.7 * bl;
   };
   S.kit = { makeTex, std, glow, add, hash2 };
+  S.fanLight=point(976,-858,16,0xff962c,1,187);
+  S.spurLight=point(733,-878,8,0x56e5ff,.65,160);
+  S.terrain=buildTerrain(THREE,S,Z);
   return S;
 }
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -26,6 +26,11 @@ function event(e) { if (!c) return;
     blip(369,294,1.13,.012,.065);
     blip(588,392,.92,.007,.21);
   }
+  else if (e.t === 'coral') {
+    blip(392,392,1.2,.016);
+    blip(587,587,1.5,.012,.12);
+    blip(784,784,1.45,.007,.27);
+  }
   else if (e.t === 'exhale') for (let i = 0; i < 7; i++) blip(260 + Math.random() * 240, 620 + Math.random() * 500, 0.07 + Math.random() * 0.05, 0.035, i * 0.05 + Math.random() * 0.03);
   else if (e.t === 'lamp') { blip(e.on ? 900 : 600, e.on ? 1400 : 380, 0.05, 0.05); blip(180, 120, 0.04, 0.06); }
   else if (e.t === 'boost') blip(e.on ? 300 : 460, e.on ? 620 : 240, 0.09, 0.05);

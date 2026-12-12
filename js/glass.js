@@ -313,6 +313,7 @@ function glassMedusa(T,pmat,mkRT,pass){
   const size=`const vec2 grid=vec2(${count}.,${segments+1}.);`;
   const state={...U,previous:slot(null),field:slot(null),dt:slot(0),rootMatrix:slot(root.matrixWorld)};
   const solve=pmat(shared+paths+size+`
+    ${DiveSim.fieldUV}
     uniform sampler2D previous,field;
     uniform mat4 rootMatrix;
     uniform float dt;
@@ -323,7 +324,7 @@ function glassMedusa(T,pmat,mkRT,pass){
       if(ij.y<.5){gl_FragColor=vec4(0.);return;}
       vec4 old=texture2D(previous,uv);
       vec2 world=(rootMatrix*vec4(rest(ij.x,f),1.)).xy+old.xy;
-      vec2 vel=texture2D(field,vec2(world.x/660.,1.+world.y/1044.)).xy;
+      vec2 vel=texture2D(field,swimUV(world)).xy;
       vec2 adj=vec2(0.,1./grid.y);
       vec2 bend=texture2D(previous,uv-adj).xy+texture2D(previous,uv+adj).xy-2.*old.xy;
       vec2 target=vel/(1.+length(vel)*.014)*.58*smoothstep(0.,.36,f);

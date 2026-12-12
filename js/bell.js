@@ -27,13 +27,14 @@ function medusae(T,scene){
  for(const [x,y,size,z,hue] of [[420,-832,1,-32,0],[199,-890,.35,-68,1],[494,-941,.22,-13,0],[260,-368,.42,-12,1],[372,-74,.45,-10,0],[164,-625,.6,-25,1]]){
  const u={pic:{value:tex},clock:{value:0},strength:{value:0},hue:{value:hue},field:{value:null},live:{value:0}};
  const m=new T.Mesh(new T.PlaneGeometry(196*size,276*size,60,90),new T.ShaderMaterial({uniforms:u,transparent:true,blending:T.AdditiveBlending,depthWrite:false,vertexShader:`
+ ${DiveSim.fieldUV}
  varying vec2 v;uniform float clock,live;uniform sampler2D field;
  void main(){v=uv;vec3 p=position;float tail=max(.695-uv.y,0.)*1.44;
  p.x*=1.+.072*sin(clock*2.8-tail*4.)*(1.-tail);
  p.y+=cos(clock*2.8)*3.*(uv.y-.3);
  vec4 w=modelMatrix*vec4(p,1.);
  w.x+=tail*(13.*sin(clock*1.7+uv.y*10.+uv.x*4.)+6.*cos(clock*2.6+uv.y*21.));
- vec2 vel=texture2D(field,vec2(w.x/660.,1.+w.y/1044.)).xy;
+ vec2 vel=texture2D(field,swimUV(w.xy)).xy;
  w.xy+=clamp(vel*.13,vec2(-7.),vec2(7.))*tail*live;
  gl_Position=projectionMatrix*viewMatrix*w;}`,fragmentShader:`
  varying vec2 v;uniform sampler2D pic;uniform float strength,hue;

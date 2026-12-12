@@ -16,7 +16,7 @@ with sync_playwright() as pw:
         errors=[]
         p.on('pageerror',lambda e: errors.append(str(e)))
         p.on('console',lambda msg: errors.append(msg.text) if msg.type=='error' else None)
-        p.goto(src.as_uri()+'?manual')
+        p.goto(src.as_uri()+'?manual#deep')
         p.wait_for_function('window.__ready')
         def save(name):
             if out: p.screenshot(path=str(out/f'{w}-{name}.png'))
@@ -101,6 +101,9 @@ with sync_playwright() as pw:
             tap('#watch')
             p.evaluate('__game.fast(60)')
         assert p.evaluate('__game.observation.zoom')==1
+        tap('#jump')
+        p.evaluate('__game.step(1)')
+        assert p.inner_text('#zone')=='星灯洞'
         tap('#jump')
         p.evaluate('__game.step(1)')
         assert not p.is_visible('#watch')
