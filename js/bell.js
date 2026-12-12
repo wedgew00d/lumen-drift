@@ -1,5 +1,5 @@
 // Hand-shaped bell, radial canals, oral arms and filaments. Texture generated at launch.
-function medusae(T,scene){
+function medusae(T,scene,flowRect){
  const c=document.createElement('canvas');c.width=768;c.height=1080;const a=c.getContext('2d');
  a.translate(384,330);
  let seed=221;const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
@@ -25,7 +25,7 @@ function medusae(T,scene){
  for(let i=0;i<7;i++)halo(Math.cos(i*.89)*61,-55+Math.sin(i*.89)*16,35,'255,136,46',1);
  const tex=new T.CanvasTexture(c),list=[];
  for(const [x,y,size,z,hue] of [[420,-832,1,-32,0],[199,-890,.35,-68,1],[494,-941,.22,-13,0],[260,-368,.42,-12,1],[372,-74,.45,-10,0],[164,-625,.6,-25,1]]){
- const u={pic:{value:tex},clock:{value:0},strength:{value:0},hue:{value:hue},field:{value:null},live:{value:0}};
+ const u={flowRect,pic:{value:tex},clock:{value:0},strength:{value:0},hue:{value:hue},field:{value:null},live:{value:0}};
  const m=new T.Mesh(new T.PlaneGeometry(196*size,276*size,60,90),new T.ShaderMaterial({uniforms:u,transparent:true,blending:T.AdditiveBlending,depthWrite:false,vertexShader:`
  ${DiveSim.fieldUV}
  varying vec2 v;uniform float clock,live;uniform sampler2D field;

@@ -18,7 +18,7 @@ for (let r = 0; r < ROWS; r++) { const q = prof(-(r + 0.5) * ROW);
   if (R[r] - L[r] < 116) { const m = (L[r] + R[r]) / 2; L[r] = Math.round((m - 58) / 4) * 4; R[r] = L[r] + 116; } }
 // Positive samples are rock. The grid diagonal and interpolation here also
 // define the zero crossings used by the cliff mesh and the fluid mask.
-const WORLD=1200, DEEP=47*ROW, STEP=4, COLS=WORLD/STEP+1;
+const WORLD=1920, DEEP=47*ROW, STEP=4, COLS=WORLD/STEP+1;
 const FLOW_W=Math.round(WORLD/3.75), FLOW_H=Math.round(-SEABED/3.75);
 const field=new Float32Array(COLS*((-SEABED-DEEP)/STEP+1));
 const caveX=618;
@@ -40,19 +40,31 @@ function floorDepth(x){
   const delta=clamp((Math.abs(x-340)-19)/40,0,1);
   return 1044-delta*(3+17*vn(x/44,34)+5*vn(x/8,31));
 }
+// The eastern passage shares a single contour with the grotto and basin.
+const vault=[[1076,832],[1140,807],[1206,838],[1240,797],[1285,821],
+ [1330,711],[1372,663],[1480,606],[1516,640],[1590,586],[1678,618],
+ [1714,650],[1765,624],[1868,718],[1900,795]];
+const shelfBed=[[1076,900],[1140,922],[1192,896],[1250,926],[1290,902],
+ [1332,947],[1386,918],[1450,993],[1515,1014],[1600,996],[1678,963],
+ [1714,918],[1772,964],[1870,915],[1900,854]];
+const basinFloor=x=>along(shelfBed,x)+ridges(x,291)*.95;
+const basinRoof=x=>along(vault,x)+ridges(x,301)+12*vn(x/8,266)**5;
 function shape(x,d){
   const blend=clamp((d-DEEP)/44,0,1);
   const [a,b]=prof(-d);
   const left=L[46]+blend*(a+ridges(d,20)-L[46]);
   const right=R[46]+blend*(b+ridges(d,25)-R[46]);
   const shaft=Math.max(left-x,x-right,d-floorDepth(x));
-  if(x<500||d<665)return shaft;
+  if(x<500)return shaft;
+  const basin=x<1076?Infinity:Math.max(1076-x,
+    x-1882+((d-823)/14)**2+ridges(d,94),basinRoof(x)-d,d-basinFloor(x));
+  if(x>=1180||d<665)return Math.min(shaft,basin);
   const end=1158-((d-852)/15)**2+ridges(d,62);
   const hall=Math.max(545-x,x-end,roof(x)-d,d-floorAt(x));
   // A long spur separates the two routes. Both ends are open.
   const spine=912+7*Math.sin(x*.046)+4*vn(x/9,14);
   const shelf=1-Math.hypot((x-734)/81,(d-spine)/(21+9*vn(x/24,17)));
-  return Math.max(Math.min(shaft,hall),shelf*28);
+  return Math.min(basin,Math.max(Math.min(shaft,hall),shelf*28));
 }
 for(let d=DEEP;d<=-SEABED;d+=STEP)for(let x=0;x<=WORLD;x+=STEP)
   field[(d-DEEP)/STEP*COLS+x/STEP]=shape(x,d);
@@ -71,8 +83,19 @@ function solid(x,y){
   const row=Math.floor(-y/ROW);
   return x<L[row]||x>R[row];
 }
-const inCave=p=>p.x>=caveX && -p.y>=DEEP;
-const fieldUV='vec2 swimUV(vec2 p){return p/vec2('+WORLD+'.0,'+(-SEABED)+'.0)+vec2(0.,1.);}';
+const inBasin=p=>p.x>=1248 && -p.y>=DEEP;
+const inCave=p=>p.x>=caveX && p.x<1248 && -p.y>=DEEP;
+// Dimensions are in cells of the full mask. Shifts are always integral.
+function flowWindow(x,y,full=false){
+  const w=full?FLOW_W:240,h=full?FLOW_H:144;
+  const offset=(v,span,world)=>clamp(Math.round((v-span/2)/16)*16,0,world-span);
+  return {x:offset(x*FLOW_W/WORLD,w,FLOW_W),y:offset((1+y/-SEABED)*FLOW_H,h,FLOW_H),w,h};
+}
+const fieldUV=`uniform vec4 flowRect;
+vec2 swimUV(vec2 p){
+  vec2 globalUV=p/vec2(${WORLD}.0,${-SEABED}.0)+vec2(0.,1.);
+  return (globalUV-flowRect.xy)/flowRect.zw;
+}`;
 const ZONES = [{ y: 0, name: '有光層', en: 'SUNLIGHT ZONE' }, { y: -215, name: '薄明層', en: 'TWILIGHT ZONE' }, { y: -566, name: '無光層', en: 'MIDNIGHT ZONE' }];
 const zoneAt = y => y > ZONES[1].y ? 0 : y > ZONES[2].y ? 1 : 2;
 
@@ -134,5 +157,5 @@ function step(s, inp) {
     f.x += f.vx; f.y += f.vy; f.d += f.vd; if (f.y > -8) { f.y = -8; f.vy = -Math.abs(f.vy); }
     f.ph += 0.2 + sp * 0.35; }
 }
-G.DiveSim = { create, step, fieldUV, solid, hitBody, terrain, inCave, floorDepth, roof, floorAt, WORLD, DEEP, STEP, FLOW_W, FLOW_H, L, R, ROW, ROWS, SEABED, TOP, ZONES, zoneAt, SCHOOLS, M_PER_UNIT, hash, vn, mulberry };
+G.DiveSim = { create, step, fieldUV, solid, hitBody, terrain, inCave, inBasin, basinFloor, basinRoof, flowWindow, floorDepth, roof, floorAt, WORLD, DEEP, STEP, FLOW_W, FLOW_H, L, R, ROW, ROWS, SEABED, TOP, ZONES, zoneAt, SCHOOLS, M_PER_UNIT, hash, vn, mulberry };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

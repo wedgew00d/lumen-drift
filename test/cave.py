@@ -14,7 +14,7 @@ with sync_playwright() as pw:
         errors=[]
         p.on('pageerror',lambda e:errors.append(str(e)))
         p.on('console',lambda m:errors.append(m.text) if m.type=='error' else None)
-        p.goto(src.as_uri()+'?manual')
+        p.goto(src.as_uri()+'?manual#grotto')
         p.wait_for_function('window.__ready')
         def save(name):
             if out: p.screenshot(path=str(out/f'{w}-{name}.png'))
@@ -63,6 +63,9 @@ with sync_playwright() as pw:
             p.evaluate('__game.step(1)')
             assert p.evaluate('__game.sim.p.x')==901
         else:
+            p.tap('#jump')
+            p.evaluate('__game.step(1)')
+            assert p.inner_text('#zone')=='星鯨の大空洞'
             p.tap('#jump')
             p.evaluate('__game.step(1)')
             assert p.inner_text('#zone')=='有光層'

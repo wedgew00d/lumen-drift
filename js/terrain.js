@@ -155,6 +155,11 @@ function buildTerrain(T,S,Z){
       chip(a,-d-dir*4,-35-rand()*48,r,h*(.25+.97*rand()),r,dir);
     }
   }
+  for(let i=0;i<320;i++){
+    const x=1150+rand()*708,ceil=i%3===1;
+    const d=ceil?Z.basinRoof(x):Z.basinFloor(x),r=1+rand()**4*10;
+    chip(x,-d+(ceil?1:-1)*r*.4,-6-rand()*18,r*1.32,r*(ceil?1.88:.75),r,ceil?-1:1);
+  }
   const pebbles=new T.BufferGeometry();
   pebbles.setAttribute('position',new T.Float32BufferAttribute(stones,3));
   pebbles.setAttribute('relief',new T.Float32BufferAttribute(stoneData,3));

@@ -17,7 +17,7 @@ canvas{image-rendering:pixelated;image-rendering:crisp-edges;display:block;backg
 body.touch #fxPanel{top:78px;max-height:calc(100% - 90px)}
 .pbtn{display:block;width:100%;text-align:left;font:inherit;font-size:12px;color:#aab4c4;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.14);border-radius:6px;padding:6px 9px;margin:0 0 5px}
 .pbtn.on{color:#fff;border-color:rgba(168,246,255,.55);background:rgba(82,214,255,.14)} .pbtn.master{margin-bottom:9px;font-weight:600} .pbtn:disabled{opacity:.4}
-.wrow{display:flex;gap:6px;align-items:center;margin:0 0 9px;font-size:12px;color:#fff} .wrow span{margin-right:2px}
+.wrow{display:flex;gap:4px;align-items:center;margin:0 0 9px;font-size:12px;color:#fff} .wrow span{margin-right:2px}
 .wbtn{flex:1;font:inherit;font-size:12px;color:#ffe6bd;background:rgba(255,196,110,.1);border:1px solid rgba(255,226,168,.5);border-radius:6px;padding:6px 0}
 .srow{display:block;margin-top:9px;padding-top:9px;border-top:1px solid rgba(255,255,255,.14);font-size:12px;color:#fff}
 .srow input{display:block;width:100%;margin-top:7px;touch-action:pan-x}
@@ -139,9 +139,12 @@ body.touch #frame.band #fxPanel{top:6%;max-height:48%}
 #perf{
   position:absolute;left:3%;top:calc(5% + 53px);display:flex;align-items:baseline;
   font:11px/1.4 ui-monospace,Consolas,monospace;font-variant-numeric:tabular-nums;
+  border:0;cursor:pointer;appearance:none;text-align:left;z-index:2;
   background:rgba(0,12,24,.60);border-left:2px solid #81eadaad;padding:4px 8px;
-  color:#9fc3ce;white-space:nowrap;pointer-events:none;text-shadow:0 1px 3px #001122
+  color:#9fc3ce;white-space:nowrap;text-shadow:0 1px 3px #001122
 }
+#timings[hidden]{display:none}
+#timings{margin:0;letter-spacing:0;font-family:inherit;position:absolute;top:100%;left:-2px;min-width:100%;padding:4px 8px;line-height:1.65;font-size:1em;background:#02131df0;border-left:2px solid #81eadaad}
 #perf b{color:#93ffea;min-width:7ch}
 #perf span{border-left:1px solid #81eada45;padding-left:8px;margin-left:7px;font-size:.94em}
 #perf strong{color:#e3f7ff;font-weight:500}
@@ -163,3 +166,4 @@ body.touch #frame.band #perf{top:calc(1.8% + 22px);font-size:10px}
   body.touch #frame:not(.band) #perf{top:calc(5% + 35px);left:10px;font-size:10px}
   body.touch #frame:not(.band) #read{top:calc(5% + 61px)}
 }
+body.touch #frame:not(.band) #perf[aria-expanded=true]~#read{top:max(24%,calc(5% + 123px))}

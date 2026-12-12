@@ -25,6 +25,9 @@ with sync_playwright() as pw:
         return p.inner_text('#rate')
     assert advance([0,250])=='— FPS'
     assert advance([500])=='4.0 FPS'
+    p.keyboard.press('l')
+    assert p.inner_text('#intervals')=='平均 250.0 ms　P95 250.0 ms'
+    assert '240×144' in p.inner_text('#cells')
     p.keyboard.press('r')
     assert advance([700,2000])=='停止中'
     p.keyboard.press('r')
@@ -33,6 +36,9 @@ with sync_playwright() as pw:
     p.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
     assert advance([10000])=='— FPS'
     assert advance([10250,10500])=='4.0 FPS'
+    assert p.inner_text('#intervals')=='平均 250.0 ms　P95 250.0 ms'
+    p.click('#perf')
+    assert not p.is_visible('#timings')
     assert not errors,errors
     print('Frame timing, pause, resume and tab visibility OK')
     b.close()

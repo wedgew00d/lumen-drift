@@ -26,6 +26,19 @@ function event(e) { if (!c) return;
     blip(369,294,1.13,.012,.065);
     blip(588,392,.92,.007,.21);
   }
+  else if (e.t === 'whale') {
+    // Gentle onset and a falling fifth, routed through the saved master gain.
+    for(const [hz,gain,delay] of [[98,.063,0],[196,.037,.07],[294,.016,.15],[399,.006,.44],[147,.017,.75]]){
+      const t=c.currentTime+delay,o=c.createOscillator(),g=c.createGain();
+      o.frequency.setValueAtTime(hz*.86,t);
+      o.frequency.exponentialRampToValueAtTime(hz*1.04,t+.53);
+      o.frequency.exponentialRampToValueAtTime(hz*.69,t+2.94);
+      g.gain.setValueAtTime(.0001,t);
+      g.gain.linearRampToValueAtTime(gain,t+.48);
+      g.gain.exponentialRampToValueAtTime(.0001,t+3.15);
+      o.connect(g);g.connect(master);o.start(t);o.stop(t+3.2);
+    }
+  }
   else if (e.t === 'coral') {
     blip(392,392,1.2,.016);
     blip(587,587,1.5,.012,.12);

@@ -147,7 +147,8 @@ function build(THREE,bio) {
   S.Bk = Bk;
   for (let r = 0; r < ROWS; r++) { const y1 = -r * ROW, y0 = y1 - ROW, z = rows[zoneOf(r)];
     if(r>=47){
-      z.push([-240,Z.WORLD+240,y0,y1,Bk(r),720]);
+      z.push([-240,1170,y0,y1,Bk(r),720]);
+      z.push([1170,Z.WORLD+240,y0,y1,636,720]);
       continue;
     }
     z.push([-360, L[r], y0, y1, Dfl(r), 720]); z.push([R[r], 1020, y0, y1, Dfr(r), 720]); if (Bk(r) !== null) z.push([L[r], R[r], y0, y1, Bk(r), 720]); }

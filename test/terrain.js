@@ -16,15 +16,17 @@ function swim(route) {
       assert(!Z.hitBody(p.x, p.y));
     }
   }
-  assert.equal(Z.inCave(p), route[0][0]===310);
+  const target=route[route.length-1][0];
+  assert.equal(Z.inCave(p),target===901);
+  assert.equal(Z.inBasin(p),target===1750);
 }
 assert(Z.solid(734,-912));
 assert(!Z.hitBody(734,-873) && !Z.hitBody(734,-958));
-for (const route of [upper, lower]) {
+for (const route of [upper, lower, [[901,-861],[1450,-861],[1750,-861]]]) {
   swim(route);
   swim([...route].reverse());
 }
-console.log('Both routes swimmable in both directions');
+console.log('All routes swimmable in both directions');
 
 // Flood the deep region at the mesh resolution, taking body size into account.
 const w=Z.WORLD/Z.STEP+1, h=(-Z.SEABED-Z.DEEP)/Z.STEP+1;

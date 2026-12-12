@@ -3,21 +3,22 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-<title>LUMEN DRIFT — 星灯洞 v0.6.0</title>
+<title>LUMEN DRIFT — 星鯨の大空洞 v0.7.0</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="css/style.css?v=0.6.0">
+<link rel="stylesheet" href="css/style.css?v=0.7.0">
 </head>
 <body>
 <div id="frame">
   <div id="view"><canvas id="c"></canvas></div>
   <canvas id="hud"></canvas>
-  <div id="ver"></div><div id="brand"><i></i>LUMEN DRIFT<small>星灯洞　v0.6.0</small></div>
-<div id="perf" title="描画フレームレート / WebGL出力 / 舞台の内部解像度">
+  <div id="ver"></div><div id="brand"><i></i>LUMEN DRIFT<small>星鯨の大空洞　v0.7.0</small></div>
+<button id="perf" aria-expanded="false" title="フレーム間隔と流体の計算範囲を表示（L）">
   <b id="rate">— FPS</b><span>出力 <strong id="outRes"></strong></span><span>内部 <strong id="baseRes"></strong></span>
-</div>
+  <small id="timings" hidden>描画間隔（直近2秒）<br><strong id="intervals"></strong><br><strong id="cells"></strong></small>
+</button>
 <div id="read"><strong id="depth"></strong><small id="zone"></small></div>
 <div id="hint">左側で遊泳　　右側で水をかき混ぜる</div><nav><button id="jump">水域を移動</button><button id="flow">流体 ON</button><button id="ping">光波</button><button id="watch" title="C" hidden>観察</button></nav><button id="clean" aria-label="表示切替">HUD</button>
-  <div id="lab"><button id="compare" title="B">星灯洞</button><button id="hold" title="R">停止</button></div><div id="note"></div>
+  <div id="lab"><button id="compare" title="B">星鯨の大空洞</button><button id="hold" title="R">停止</button></div><div id="note"></div>
   <button id="fxBtn">演出：ON</button>
   <button id="fsBtn">全画面：OFF</button>
   <div id="fxPanel">
@@ -39,7 +40,7 @@
       <button id="bootReload" hidden>再読みこみ</button>
     </div>
   </div>
-  <div id="bar">WASD　遊泳　　Space　加速　　F　灯　　Q　光波　　C　観察　　I　生物光　　1 – 4　水域　　B　比較　　R　停止　　M　消音　　H　表示</div>
+  <div id="bar">WASD　遊泳　　Space　加速　　F　灯　　Q　光波　　C　観察　　I　生物光　　1 – 5　水域　　B　比較　　R　停止　　M　消音　　H　表示</div>
 </div>
 <script>
 // 起動の見張り：スクリプトが1本でも読みこめない・起動中にエラーが出る・起動が終わらない、のどれでも、黒い箱のまま黙らずに理由と「再読みこみ」を出す
@@ -52,22 +53,24 @@
   addEventListener('load', function () { setTimeout(function () { fail('起動が終わりませんでした。再読みこみしてください。'); }, 4000); });
 })();
 </script>
-<script src="lib/three.min.js?v=0.6.0"></script>
-<script src="js/sim.js?v=0.6.0"></script>
-<script src="js/audio.js?v=0.6.0"></script>
-<script src="js/diver.js?v=0.6.0"></script>
-<script src="js/biolight.js?v=0.6.0"></script>
-<script src="js/terrain.js?v=0.6.0"></script>
-<script src="js/grotto.js?v=0.6.0"></script>
-<script src="js/stage.js?v=0.6.0"></script>
-<script src="js/fx.js?v=0.6.0"></script>
-<script src="js/hud.js?v=0.6.0"></script>
-<script src="js/current.js?v=0.6.0"></script>
-<script src="js/glass.js?v=0.6.0"></script>
-<script src="js/bell.js?v=0.6.0"></script>
-<script src="js/surface.js?v=0.6.0"></script>
-<script src="js/water.js?v=0.6.0"></script>
-<script src="js/rift.js?v=0.6.0"></script>
-<script src="js/main.js?v=0.6.0"></script>
+<script src="lib/three.min.js?v=0.7.0"></script>
+<script src="js/sim.js?v=0.7.0"></script>
+<script src="js/audio.js?v=0.7.0"></script>
+<script src="js/diver.js?v=0.7.0"></script>
+<script src="js/biolight.js?v=0.7.0"></script>
+<script src="js/terrain.js?v=0.7.0"></script>
+<script src="js/grotto.js?v=0.7.0"></script>
+<script src="js/stage.js?v=0.7.0"></script>
+<script src="js/fx.js?v=0.7.0"></script>
+<script src="js/hud.js?v=0.7.0"></script>
+<script src="js/current.js?v=0.7.0"></script>
+<script src="js/glass.js?v=0.7.0"></script>
+<script src="js/bell.js?v=0.7.0"></script>
+<script src="js/surface.js?v=0.7.0"></script>
+<script src="js/water.js?v=0.7.0"></script>
+<script src="js/rift.js?v=0.7.0"></script>
+<script src="js/vault.js?v=0.7.0"></script>
+<script src="js/whale.js?v=0.7.0"></script>
+<script src="js/main.js?v=0.7.0"></script>
 </body>
 </html>

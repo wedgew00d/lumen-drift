@@ -18,7 +18,7 @@ function createGrotto(T,S,Z){
       P=w.xyz; gl_Position=projectionMatrix*viewMatrix*w;
     }`;
   // Distant, cool galleries recede behind the golden fan.
-  layer(new T.PlaneGeometry(930,640),worldVS,`
+  layer(new T.PlaneGeometry(718,640),worldVS,`
     varying vec3 P;
     uniform sampler2D noise;
     uniform float clock,glow;
@@ -42,7 +42,7 @@ function createGrotto(T,S,Z){
       c+=vec3(.27,.051,.022)*(.54+glow)*exp(-length(q-vec2(62.,-42.))*.017);
       c=mix(vec3(.006,.023,.064),c,smoothstep(558.,752.,P.x));
       gl_FragColor=vec4(c,1.);
-    }`).position.set(1000,-832,-180);
+    }`).position.set(894,-832,-180);
   // A curtain of refracted light at a second depth, with a slowly moving focus.
   layer(new T.PlaneGeometry(665,482),worldVS,`
     varying vec3 P;
@@ -194,7 +194,7 @@ function createGrotto(T,S,Z){
 
   function update(t,origin,age,height,lighting,span){
     const eye=S.SU.uCam.value;
-    group.visible=eye.x+span*.5>448&&eye.y< -453;
+    group.visible=eye.x+span*.5>448 && eye.x-span*.5<1395 && eye.y< -453;
     u.origin.value.copy(origin);u.age.value=age;u.height.value=height;
     const delta=age-Math.hypot(origin.x-984,origin.y+889)/125;
     u.glow.value=lighting?Math.exp(-(((delta-.23)*3.2)**2)):0;
