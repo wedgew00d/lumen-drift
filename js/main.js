@@ -2,7 +2,7 @@
 // 1コマの流れ：影（ライトの1灯）→ 舞台（低解像度＋奥行き。粒と泡も一緒）→ もやと光（別の絵）→ にじみ・ぼかし → 画面の解像度で合成（ここで水のゆらぎを掛ける）。
 (function () {
 'use strict';
-const VERSION = 'v0.13.0';
+const VERSION = 'v0.14.0';
 const Z = DiveSim, AU = window.DiveAudio;
 const $ = id => document.getElementById(id), clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const frame = $('frame'), canvas = $('c');
@@ -95,6 +95,7 @@ vec3 filmic(vec3 x){
 uniform sampler2D ink,velocity;
 uniform float age,fluid,zoom;
 uniform vec3 answer;
+uniform vec4 photo;
 
   uniform sampler2D tScene, tBlur, tAtmo, tB1, tB2, tDepth, tNoise; uniform vec2 uLow, uSeed; uniform vec4 uOn; uniform float uNear, uFar, uPlay, uWob, uT, uVig;
   float distAt(vec2 q){ float z = texture2D(tDepth, q).x * 2.0 - 1.0; return 2.0 * uNear * uFar / (uFar + uNear - z * (uFar - uNear)) - uPlay; }
@@ -140,6 +141,11 @@ uniform vec3 answer;
     float D = distAt(uvs), coc = uOn.z * clamp((D - 110.0) / 480.0, 0.0, 0.92);
     // Opaque wave sheet marks its pixels in alpha. Keep fine glints in focus.
     if(abs(sampleScene.a-.312)<.004) coc*=.36;
+    if(photo.w>.5){
+      // Near and far blur around the chosen plane, with a sharp central band.
+      float scatter=abs(D-photo.x)/max(75.,D+uPlay)*photo.y;
+      coc=smoothstep(.006,.61,scatter);
+    }
     c = mix(c, texture2D(tBlur, vv).rgb, coc);
     float oc=smoothstep(-5.,5.,D);
     if(newWater){
@@ -215,9 +221,25 @@ uniform vec3 answer;
     }
     if(showBell){
       vec4 creature=texture2D(jelly,jellyUV);
+      // The translucent bell never writes into the opaque scene's depth.
+      // Sample its premultiplied colour AND coverage, so strands can soften
+      // independently of the rock behind them without dark fringes.
+      if(photo.w>.5){
+        float falloff=smoothstep(.006,.61,abs(66.-photo.x)*photo.y/316.);
+        if(falloff>.02){
+          vec2 d=max(uLow.x,uLow.y)*.0046*falloff/uLow;
+          vec4 soft=creature*2.;
+          for(int k=0;k<12;k++){
+            float a=float(k)*2.39996323;
+            soft+=texture2D(jelly,jellyUV+d*sqrt((float(k)+.5)/12.)*vec2(cos(a),sin(a)));
+          }
+          creature=mix(creature,soft/14.,falloff);
+        }
+      }
       if(path>0.)c*=exp(-vec3(.58,.26,.10)*path);
       c=c*(1.-creature.a)+creature.rgb;
     }
+    if(photo.w>.5)c*=photo.z;
     if(newWater && effects.w>.5){
       float exposure=texture2D(meter,vec2(.5)).r*2.;
       c=filmic(c*exposure);
@@ -233,20 +255,20 @@ uniform vec3 answer;
     }
     gl_FragColor = vec4(c, 1.0);
   }`, { base:{value:new THREE.Vector2()},beacon:{value:new THREE.Vector2()},ring:{value:center},zoom:{value:1},answer:{value:new THREE.Vector3(0,0,-10)},age:{value:10},ink:{value:null},velocity:{value:null},fluid:{value:0},tScene: { value: null }, tBlur: { value: null }, tAtmo: { value: null }, tB1: { value: null }, tB2: { value: null }, tDepth: { value: null }, tNoise: U.tNoise,
-  uLow: { value: new THREE.Vector2() }, uSeed: { value: new THREE.Vector2() }, uOn: { value: new THREE.Vector4(1, 1, 1, 1) }, uNear: { value: NEAR }, uFar: { value: FAR }, uPlay: { value: CAMD }, uWob: { value: 1 }, uT: { value: 0 }, uVig: { value: 0.4 } });
+  photo:{value:new THREE.Vector4(0,0,1,0)},uLow: { value: new THREE.Vector2() }, uSeed: { value: new THREE.Vector2() }, uOn: { value: new THREE.Vector4(1, 1, 1, 1) }, uNear: { value: NEAR }, uFar: { value: FAR }, uPlay: { value: CAMD }, uWob: { value: 1 }, uT: { value: 0 }, uVig: { value: 0.4 } });
 Object.assign(mFinal.uniforms,water.uniforms,vents.lens,{bellMap:{value:null},through:{value:false},jelly:mBright.uniforms.jelly,showBell:mBright.uniforms.showBell,art:{value:true}});
 function pass(mat, target) { quad.material = mat; renderer.setRenderTarget(target); renderer.render(quadScene, quadCam); }
 function blur(src, tmp, dst, r) { mBlur.uniforms.t.value = src.texture; mBlur.uniforms.d.value.set(r / src.width, 0); pass(mBlur, tmp); mBlur.uniforms.t.value = tmp.texture; mBlur.uniforms.d.value.set(0, r / tmp.height); pass(mBlur, dst); }
 
 function alloc() {
   redraw=true;
-  if (RT) for (const k in RT) { if (RT[k].depthTexture) RT[k].depthTexture.dispose(); RT[k].dispose(); }
+  releaseTargets(RT);
   const h2 = [Math.max(2, W >> 1), Math.max(2, H >> 1)], h4 = [Math.max(2, W >> 2), Math.max(2, H >> 2)];
   RT = { mirror:mkRT(W,H,1),mist:mkRT(W,H,0), scene: mkRT(W, H, 2), atmo: mkRT(W, H, 0), a: mkRT(W, H, 0), b: mkRT(W, H, 0), b1a: mkRT(h2[0], h2[1], 0), b1b: mkRT(h2[0], h2[1], 0), b2a: mkRT(h4[0], h4[1], 0), b2b: mkRT(h4[0], h4[1], 0) };
-  U.uRes.value.set(W, H); U.tDepth.value = RT.scene.depthTexture;
+  bindScene();
   // 水平なカメラ。視線の高さは画面のまん中（上下どちらへも泳ぐので、night-street のように下へ寄せない）。遊ぶ面では 1 単位 = 1 画素
   lens(zoom);
-  mFinal.uniforms.uLow.value.set(W, H);
+
 }
 function lens(value){
   zoom=value;
@@ -256,6 +278,7 @@ function lens(value){
 }
 let isTouch = matchMedia('(pointer:coarse)').matches;
 function layout() {
+  if(studio.active)return;
   const fw = frame.clientWidth, fh = frame.clientHeight; if (!fw || !fh) return;
   const band = fh / fw > 1.25, bh = band ? Math.round(fh*.48) : fh, dpr = window.devicePixelRatio || 1;
   const f = Math.max(1, Math.round(bh * dpr / 216)), nw = clamp(Math.ceil(fw * dpr / f), 160, 720), nh = clamp(Math.ceil(bh * dpr / f), 120, 300);
@@ -403,7 +426,8 @@ function draw() {
   SU.uCaus.value=on('caus')?1:0;
   F.heroU.uRim.value=on('rim')?1:0;
   const enabled=!!current&&on('flow'), uf=mFinal.uniforms;
-  if(enabled)current.flow.follow(camera.position.x,camera.position.y);
+  const photo=uf.photo.value.w>.5;
+  if(enabled&&!photo)current.flow.follow(camera.position.x,camera.position.y);
   const giant=glassOn() ? glass.pose(tSec,center,tSec-pulseAt) : null;
   const j=bells(tSec,sim.p,enabled?current.flow:null,Math.exp(-(tSec-pulseAt)*2),giant);
   if(giant && zoneWas===2)j.giant=giant;
@@ -415,7 +439,7 @@ function draw() {
   const emit=on('wake')&&enabled?jets:null;
   if(current)current.tick(tSec,sim.p,j,enabled,emit||siphon,jetsHot);
   const shoalSeen=school.update(camera.position,W/zoom,H/zoom,enabled?current.flow.vel:null,on('shoal'),schoolFocus);
-  notebook.encounter(camera.position,W/zoom,H/zoom,
+  if(!photo)notebook.encounter(camera.position,W/zoom,H/zoom,
     on('whale')?whale.pod.position:null,zoneWas===1&&riftOn()?mantaAt(tSec):null,giant,bottomView,on("moon")?geode.pod.position:null,shoalSeen);
   geode.flow(enabled?current.flow.vel:null);
   vents.flow(enabled?current.flow.vel:null);
@@ -466,7 +490,7 @@ function draw() {
   }else if(Z.inGeode(sim.p)&&on('moon')){
     uf.answer.value.copy(geode.answer);
   }else uf.answer.value.z=-10;
-  swell(renderer,camera,RT.mirror,S.flatSea,on('swell')&&!FX.old&&!FX.prior,W,H,on('crest'));
+  swell(renderer,camera,RT.mirror,S.flatSea,(!photo||camera.position.y> -H*.5/zoom-50)&&on('swell')&&!FX.old&&!FX.prior,W,H,on('crest'));
   // 1. 舞台（＋粒・泡）
   camera.layers.set(0); camera.layers.enable(2); renderer.setRenderTarget(RT.scene); renderer.clear(); renderer.render(scene, camera);
   // 2. もやと光（舞台の奥行きを見て、物の後ろは描かない）
@@ -476,16 +500,19 @@ function draw() {
   // 3. にじみ（明るい所だけ）と、ぼかし
   const u = mFinal.uniforms;
   camera.layers.set(0);
-  const medusa=glass.render(renderer,camera,RT.scene,giant,enabled&&on('drift')?current.flow.vel:null,
-    on('diffuseBell'),lampI,S.lamp.l,Math.min(FS,2),on('optics'),zoom);
+  const medusa=photo&&giant&&Math.abs(giant.x-camera.position.x)>W*.75/zoom+190?null:glass.render(renderer,camera,RT.scene,giant,enabled&&on('drift')?current.flow.vel:null,
+    on('diffuseBell'),lampI,S.lamp.l,photo&&W*H>400000?1:Math.min(FS,2),on('optics'),zoom);
   u.through.value=!!medusa&&on('optics');
   u.bellMap.value=u.through.value?glass.lens:null;
   u.jelly.value=medusa; u.showBell.value=!!medusa;
   if (on('bloom')) { mBright.uniforms.t.value = RT.scene.texture; mBright.uniforms.ta.value = RT.atmo.texture; pass(mBright, RT.b1a); blur(RT.b1a, RT.b1b, RT.b1a, 1.2); blur(RT.b1a, RT.b2b, RT.b2a, 1.0); blur(RT.b2a, RT.b2b, RT.b2a, 1.6); }
-  if (on('dof')) { blur(RT.scene, RT.a, RT.b, 1.0); blur(RT.b, RT.a, RT.b, 1.5); }
+  if (photo||on('dof')) {
+    const radius=photo?Math.max(W,H)/470:1;
+    blur(RT.scene,RT.a,RT.b,radius);blur(RT.b,RT.a,RT.b,radius*1.5);
+  }
   // 4. 画面の解像度で合成
   u.tScene.value = RT.scene.texture; u.tBlur.value = RT.b.texture; u.tAtmo.value = RT.atmo.texture; u.tB1.value = RT.b1a.texture; u.tB2.value = RT.b2a.texture; u.tDepth.value = RT.scene.depthTexture;
-  u.uOn.value.set(on('bloom') ? 1 : 0, on('atmo') ? 1 : 0, on('dof') ? 1 : 0, on('grade') ? 1 : 0); u.uWob.value = on('wob') ? 1 : 0; u.uT.value = tSec; if(!paused)u.uSeed.value.set(Math.random(), Math.random());
+  u.uOn.value.set(on('bloom') ? 1 : 0, on('atmo') ? 1 : 0, on('dof') ? 1 : 0, on('grade') ? 1 : 0); u.uWob.value = on('wob') ? 1 : 0; u.uT.value = tSec; if(!paused&&!photo)u.uSeed.value.set(Math.random(), Math.random());
   water.render(RT,camera,S.lamp.l,lampI,tSec,j,enabled?current.flow:null,FX,u);
   pass(mFinal, null);
   renderer.shadowMap.autoUpdate = true;
@@ -571,6 +598,7 @@ frame.addEventListener('contextmenu', e => e.preventDefault());
 function releaseAll() { for (const k in held) held[k] = false; stickEnd(); pointers.clear(); showButtons({}); }
 addEventListener('blur', releaseAll);
 function readInput() {
+  if(studio.active)return {};
   if (ext) return Object.assign({}, ext);
   if (!started) return {};
   const inp = { left: held.left, right: held.right, up: held.up, down: held.down, boost: held.boost || boostLock, lamp: false };
@@ -678,6 +706,105 @@ function measureRate(now){
 }
 document.addEventListener('visibilitychange',resetRate);
 
+// Photo mode swaps the render targets, not the simulation. The game keeps
+// its normal camera, viewport, trail and local fluid grid throughout.
+let studioRT=null;
+function releaseTargets(targets){
+  if(targets)for(const rt of Object.values(targets)){
+    if(rt.depthTexture)rt.depthTexture.dispose();
+    rt.dispose();
+  }
+}
+function bindScene(){
+  U.uRes.value.set(W,H);
+  U.tDepth.value=RT.scene.depthTexture;
+  mFinal.uniforms.uLow.value.set(W,H);
+}
+function aim(x,y){
+  camera.position.set(x,y,CAMD);
+  camera.updateMatrixWorld();
+  SU.uCam.value.copy(camera.position);
+  for(const m of F.fogPlanes){m.position.x=x;m.position.y=y;}
+  S.backdrop.position.x=x;S.backdrop.position.y=y;
+}
+const captureEngine={
+  begin(){
+    releaseAll();latch.lamp=0;activeStir=null;
+    $('fxPanel').classList.remove('show');
+    if(!sim.frame){update();draw();}
+    return {x:camera.position.x,y:camera.position.y,span:Math.max(W,H)/zoom,
+      zone:$('zone').textContent,depth:(-sim.p.y*.25).toFixed(1)};
+  },
+  end(){
+    releaseTargets(studioRT);studioRT=null;
+    renderer.setSize(W*FS,H*FS,false);
+    layout();releaseAll();resetRate();last=performance.now();acc=0;
+    draw();hud.draw();
+  },
+  closeBook(){notebook.close();},
+  resetTime(){last=performance.now();acc=0;resetRate();},
+  step(){tick();update();},
+  pulse(shot){
+    wakeAudio();
+    const {x,y}=camera.position;
+    aim(shot.x,shot.y);
+    try{pulse(shot.x,shot.y);}finally{aim(x,y);}
+  },
+  render(shot,high){
+    const save={W,H,FS,RT,x:camera.position.x,y:camera.position.y,zoom};
+    const scale=high?2:1;
+    try{
+      W=shot.w*scale;H=shot.h*scale;FS=2;
+      if(canvas.width!==W*FS||canvas.height!==H*FS)renderer.setSize(W*FS,H*FS,false);
+      if(high||!studioRT||studioRT.scene.width!==W||studioRT.scene.height!==H){
+        releaseTargets(studioRT);
+        RT=studioRT=null;
+        alloc();
+        if(!high)studioRT=RT;
+      }else{
+        RT=studioRT;bindScene();
+      }
+      lens(Math.max(W,H)/shot.span);
+      aim(shot.x,shot.y);
+      // A 36 mm long sensor axis. Distance uses the game's metre scale.
+      // Blur is deliberately exaggerated to stay legible at these distances.
+      mFinal.uniforms.photo.value.set(shot.focus/Z.M_PER_UNIT-CAMD,
+        6/shot.f*Math.pow(shot.focal/32,.8),Math.pow(2,shot.ev),1);
+      draw();
+    }finally{
+      if(high&&RT&&RT!==save.RT)releaseTargets(RT);
+      W=save.W;H=save.H;FS=save.FS;RT=save.RT;
+      bindScene();lens(save.zoom);aim(save.x,save.y);
+      mFinal.uniforms.photo.value.set(0,0,1,0);
+    }
+  },
+  pick(x,y){
+    // Resolve a single depth sample to RGBA8, including the separate bell
+    // pass. No full-size GPU readback and no float extension required.
+    const target=new THREE.WebGLRenderTarget(1,1,{depthBuffer:false});
+    const u=mFinal.uniforms;
+    const shader=pmat(`
+      uniform sampler2D depthMap,jelly;
+      uniform vec2 point;
+      uniform float nearZ,farZ;
+      uniform bool bell;
+      void main(){
+        float z=texture2D(depthMap,point).x*2.-1.;
+        float d=2.*nearZ*farZ/(farZ+nearZ-z*(farZ-nearZ));
+        if(bell&&d>310.&&texture2D(jelly,point).a>.06)d=316.;
+        float n=clamp(d*.25/240.,0.,1.)*255.;
+        gl_FragColor=vec4(floor(n)/255.,fract(n),0.,1.);
+      }`,{depthMap:{value:studioRT.scene.depthTexture},jelly:u.jelly,bell:u.showBell,
+        point:{value:new THREE.Vector2(x,y)},nearZ:{value:NEAR},farZ:{value:FAR}});
+    const pixel=new Uint8Array(4);
+    try{
+      pass(shader,target);renderer.readRenderTargetPixels(target,0,0,1,1,pixel);
+      return (pixel[0]+pixel[1]/255)*240/255;
+    }finally{renderer.setRenderTarget(null);shader.dispose();target.dispose();}
+  }
+};
+const studio=createStudio(captureEngine);
+
 const notebook=createJournal(Z,sim,WARP,enter=>{
   if(enter){
     for(const k in held)held[k]=false;
@@ -692,7 +819,7 @@ const notebook=createJournal(Z,sim,WARP,enter=>{
   else if(id&&i>=2)watch();
 },()=>schoolView&&on('shoal'));
 
-window.__game = {notebook,school,geode,vents,garden,wake,get song(){return call&&{...call}},whale, get flowRegion(){return current?.flow.region;}, get observation(){return {watching,zoom,focus,bottomView,bottomFocus,schoolView,schoolFocus}},get echo(){return contact&&{...contact}}, get sim() { return sim; }, get started() { return started; }, get boostLock() { return boostLock; }, get hero() { return A; }, hud, FX, draw, see(v) { SEE = v; }, seeNow() { return SEE; }, fxUI, S, F, cam, warp, get view() { return [W, H, FS]; },
+window.__game = {studio,notebook,school,geode,vents,garden,wake,get song(){return call&&{...call}},whale, get flowRegion(){return current?.flow.region;}, get observation(){return {watching,zoom,focus,bottomView,bottomFocus,schoolView,schoolFocus}},get echo(){return contact&&{...contact}}, get sim() { return sim; }, get started() { return started; }, get boostLock() { return boostLock; }, get hero() { return A; }, hud, FX, draw, see(v) { SEE = v; }, seeNow() { return SEE; }, fxUI, S, F, cam, warp, get view() { return [W, H, FS]; },
   step(n) { for (let i = 0; i < (n || 1); i++) tick(); update(); draw(); hud.draw(); }, fast(n) { for (let i = 0; i < (n || 1); i++) { tick(); update(); } draw(); hud.draw(); },
   pad(btns, axes) { fakePad = btns ? { axes: axes || [0, 0], buttons: Array.from({ length: 16 }, (_, i) => ({ pressed: btns.includes(i) })) } : null; }, input(k) { ext = k; },
   place(x, y) { sim.p.x = x; sim.p.y = y; visitBasin();sim.p.vx = sim.p.vy = 0; cam.x = x; cam.y = y; camClamp(); A.pony.init = false; zoneWas = Z.zoneAt(y); hud.setZone(zoneWas, true); }, layout };
@@ -700,7 +827,7 @@ let last = performance.now(), acc = 0;
 function loop(now) {
   requestAnimationFrame(loop);                          // 先に次のコマを予約する（途中で落ちても止まらない）
   if (!RT) { layout(); last = now; if (!RT) return; }   // 読みこみ時に枠の大きさが 0 だった場合は、ここで作り直す
-  if(notebook.active){last=now;return;}
+  if(studio.active||notebook.active){last=now;return;}
   if(paused){last=now;if(redraw){draw();redraw=false;}return;}
   acc += Math.min(0.1, (now - last) / 1000); last = now; let n = 0; while (acc >= 1 / 60 && n < 5) { tick(); acc -= 1 / 60; n++; }
   if (!started && navigator.getGamepads) for (const g of navigator.getGamepads()) if (g && g.buttons.some(b => b.pressed)) { start(); break; }      // パッドのボタンでも始められる
@@ -711,7 +838,7 @@ document.body.classList.toggle('touch', isTouch);
 addEventListener('resize', layout); if (window.visualViewport) visualViewport.addEventListener('resize', layout);
 if (window.ResizeObserver) new ResizeObserver(() => layout()).observe(frame);
 function pulse(x=schoolView?1550:bottomView?1618:sim.p.x,y=schoolView?-853:bottomView?-886:sim.p.y){
- if(paused)hold();
+ if(paused&&!studio.active)hold();
  if(Z.inGeode(sim.p)&&on('moon')){
    if(watching&&Math.hypot(x-camera.position.x,y-camera.position.y)>145){
      x=camera.position.x-74;y=camera.position.y-26;

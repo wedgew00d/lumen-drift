@@ -3,16 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-<title>LUMEN DRIFT — 星織りの群れ v0.13.0</title>
+<title>LUMEN DRIFT — 深海写真館 v0.14.0</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="css/style.css?v=0.13.0">
-<link rel="stylesheet" href="css/journal.css?v=0.13.0">
+<link rel="stylesheet" href="css/style.css?v=0.14.0">
+<link rel="stylesheet" href="css/photo.css?v=0.14.0">
+<link rel="stylesheet" href="css/journal.css?v=0.14.0">
 </head>
 <body>
 <div id="frame">
   <div id="view"><canvas id="c"></canvas></div>
   <canvas id="hud"></canvas>
-  <div id="ver"></div><div id="brand"><i></i>LUMEN DRIFT<small>星織りの群れ　v0.13.0</small></div>
+  <div id="ver"></div><div id="brand"><i></i>LUMEN DRIFT<small>深海写真館　v0.14.0</small></div>
 <button id="perf" aria-expanded="false" title="フレーム間隔と流体の計算範囲を表示（L）">
   <b id="rate">— FPS</b><span>出力 <strong id="outRes"></strong></span><span>内部 <strong id="baseRes"></strong></span>
   <small id="timings" hidden>描画間隔（直近2秒）<br><strong id="intervals"></strong><br><strong id="cells"></strong></small>
@@ -20,10 +21,13 @@
 <div id="read"><strong id="depth"></strong><small id="zone"></small></div>
 <div id="hint">左側で遊泳　　右側で水をかき混ぜる</div><nav><button id="jump">水域を移動</button><button id="flow">流体 ON</button><button id="ping">光波</button><button id="watch" title="C" hidden>観察</button><button id="school" title="群泳を観察（0）" hidden>群泳</button><button id="seabed" title="海底の観察（O）" hidden>海底</button></nav><button id="clean" aria-label="表示切替">HUD</button>
   <div id="lab"><button id="compare" title="B">潜航手帳</button><button id="hold" title="R">停止</button></div><div id="note"></div>
+  <div id="archiveKeys">
   <button id="logOpen" title="潜航手帳（Z）" aria-haspopup="dialog">
     <svg viewBox="0 0 24 21" width="19" height="17" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 5Q6 1 2 3v14q5-2 10 1 5-3 10-1V3q-4-2-10 2v13"/></svg>
     手帳<span> Z</span>
   </button>
+  <button id="photoOpen" aria-label="撮影" title="深海写真館（8）" aria-haspopup="dialog"><svg><use href="#icoCamera"/></svg><span>撮影</span></button>
+  </div>
   <button id="fxBtn">演出：ON</button>
   <button id="fsBtn">全画面：OFF</button>
   <div id="fxPanel">
@@ -45,7 +49,7 @@
       <button id="bootReload" hidden>再読みこみ</button>
     </div>
   </div>
-  <div id="bar">WASD　遊泳　　Space　加速　　F　灯　　Q　光波　　C　観察　　0　群泳　　O　海底　　1 – 7　水域　　Z　手帳　　B　比較　　R　停止　　M　消音　　H　表示</div>
+  <div id="bar">WASD　遊泳　　Space　加速　　F　灯　　Q　光波　　C　観察　　0　群泳　　O　海底　　1 – 7　水域　　Z　手帳　　8　撮影　　R　停止　　M　消音　　H　表示</div>
 </div>
 <dialog id="journal" aria-label="潜航手帳">
   <div class="folio">
@@ -60,6 +64,7 @@
       <div class="bookTabs">
         <button id="atlasTab">探索マップ <b></b></button>
         <button id="guideTab">生物図鑑 <b></b></button>
+        <button id="albumTab" aria-haspopup="dialog">写真帖</button>
       </div>
       <button id="bookClose" title="閉じる（Esc）" aria-label="手帳を閉じる">
         <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M3 3l14 14M3 17L17 3" stroke="currentColor" stroke-width="1.6"/></svg>
@@ -97,6 +102,81 @@
     </footer>
   </div>
 </dialog>
+<svg class="photoSymbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <symbol id="icoCamera" viewBox="0 0 24 24"><path d="M2 7h5l2-3h6l2 3h5v13H2z"/><circle cx="12" cy="13" r="4.3"/><path d="M18 10h1"/></symbol>
+  <symbol id="icoClose" viewBox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"/></symbol>
+  <symbol id="icoGrid" viewBox="0 0 24 24"><path d="M4 3h16v18H4zM9 3v18m6-18v18M4 9h16M4 15h16"/></symbol>
+  <symbol id="icoPrint" viewBox="0 0 24 24"><path d="M3 4h18v16H3zM3 16l6-6 5 5 2-2 5 5"/><circle cx="16" cy="8" r="1.4"/></symbol>
+  <symbol id="icoReset" viewBox="0 0 24 24"><path d="M4 9a8.5 8.5 0 1 1 1 8M4 3v6h6"/></symbol>
+  <symbol id="icoPing" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></symbol>
+  <symbol id="icoSave" viewBox="0 0 24 24"><path d="M12 2v14m-6-6 6 6 6-6M3 16v5h18v-5"/></symbol>
+  <symbol id="icoTrash" viewBox="0 0 24 24"><path d="M3 6h18M6 6l1 15h10l1-15M9 6V3h6v3M10 10v7m4-7v7"/></symbol>
+</svg>
+<dialog class="darkroom" id="studio" aria-label="深海写真館">
+  <header>
+    <h2><svg><use href="#icoCamera"/></svg>深海写真館</h2>
+    <div class="diveMeta"><span id="photoZone"></span><b id="photoDepth"></b></div>
+    <button id="gridToggle" aria-label="三分割線" aria-pressed="false" title="三分割線（G）"><svg><use href="#icoGrid"/></svg></button>
+    <button class="closePhoto" id="endPhoto" aria-label="撮影を終了" title="遊泳に戻る（Esc）"><svg><use href="#icoClose"/></svg></button>
+  </header>
+  <section id="finder">
+    <div id="matte">
+      <div id="gate">
+        <i id="guides" hidden></i><i id="reticle" hidden></i>
+      </div>
+    </div>
+    <div id="photoHint">ドラッグで構図を調整　<span>・</span>　タップでピント合わせ</div>
+  </section>
+  <aside>
+    <div class="lensHead"><b>カメラ設定</b><button id="homeLens" title="初期の構図とレンズに戻す"><svg><use href="#icoReset"/></svg>リセット</button></div>
+    <div class="readouts">
+      <label>焦点距離<output for="focal"></output><input id="focal" type="range" min="16" max="110" step="1" value="28"></label>
+      <label>ピント<output for="distance"></output><input id="distance" type="range" min="25" max="220" step=".5" value="64"></label>
+      <label>絞り<output for="aperture"></output><input id="aperture" type="range" min="0" max="8" step="1" value="6"></label>
+      <label>露出<output for="ev"></output><input id="ev" type="range" min="-2" max="2" step=".1" value="0"></label>
+    </div>
+    <div class="paper">
+      <div class="ratios segment" aria-label="写真の縦横比">
+        <button data-ratio="0">16:9</button><button data-ratio="1">1:1</button><button data-ratio="2">4:5</button>
+      </div>
+      <b id="pixels"></b>
+    </div>
+  </aside>
+  <footer>
+    <div class="timeBar">
+      <div class="segment" aria-label="再生速度">
+        <button data-rate="0">停止</button><button data-rate=".25" title="スロー再生">¼×</button><button data-rate="1" title="通常再生">1×</button>
+        <button id="advanceOne" aria-label="1コマ進める" title="1コマ進める（.）"><svg viewBox="0 0 24 24"><path d="m5 5 10 7-10 7zM19 5v14"/></svg></button>
+      </div>
+      <button id="photoPing" title="光波を送ってスロー再生（Q）"><svg><use href="#icoPing"/></svg>光波</button>
+    </div>
+    <button id="shutter" title="撮影して手帳に残す（Space）" aria-label="撮影して手帳に残す"><i></i><span>撮影</span></button>
+    <button id="film" title="写真を開く"><svg><use href="#icoPrint"/></svg><img alt="" hidden><span>写真帖</span></button>
+  </footer>
+  <div id="photoNotice" role="status" hidden></div>
+</dialog>
+<dialog id="album" class="darkroom" aria-label="写真帖">
+  <header>
+    <h2><svg><use href="#icoPrint"/></svg>写真帖</h2>
+    <b id="numberPhoto"></b>
+    <button id="takeMore"><svg><use href="#icoCamera"/></svg>撮影へ</button>
+    <button class="closePhoto" id="closeAlbum" aria-label="写真帖を閉じる"><svg><use href="#icoClose"/></svg></button>
+  </header>
+  <div id="print">
+    <img alt="" id="fullPhoto" hidden>
+    <p id="emptyPage">写真を読み込み中…</p>
+  </div>
+  <div id="caption">
+    <div id="photoInfo"><strong></strong><span></span><b></b></div>
+    <div id="fileActions">
+      <button id="removePhoto" aria-label="この写真を削除"><svg><use href="#icoTrash"/></svg></button>
+      <a id="exportPhoto" download><svg><use href="#icoSave"/></svg>保存</a>
+    </div>
+    <div id="eraseConfirm" hidden><span>この写真を削除？</span><button id="cancelErase">戻る</button><button id="eraseNow">削除</button></div>
+  </div>
+  <div id="contactSheet" aria-label="写真を選択"></div>
+  <p id="storageNote" role="status"></p>
+</dialog>
 <script>
 // 起動の見張り：スクリプトが1本でも読みこめない・起動中にエラーが出る・起動が終わらない、のどれでも、黒い箱のまま黙らずに理由と「再読みこみ」を出す
 (function () {
@@ -108,34 +188,36 @@
   addEventListener('load', function () { setTimeout(function () { fail('起動が終わりませんでした。再読みこみしてください。'); }, 4000); });
 })();
 </script>
-<script src="lib/three.min.js?v=0.13.0"></script>
-<script src="js/sim.js?v=0.13.0"></script>
-<script src="js/audio.js?v=0.13.0"></script>
-<script src="js/diver.js?v=0.13.0"></script>
-<script src="js/biolight.js?v=0.13.0"></script>
-<script src="js/terrain.js?v=0.13.0"></script>
-<script src="js/grotto.js?v=0.13.0"></script>
-<script src="js/stage.js?v=0.13.0"></script>
-<script src="js/fx.js?v=0.13.0"></script>
-<script src="js/hud.js?v=0.13.0"></script>
-<script src="js/current.js?v=0.13.0"></script>
-<script src="js/glass.js?v=0.13.0"></script>
-<script src="js/bell.js?v=0.13.0"></script>
-<script src="js/surface.js?v=0.13.0"></script>
-<script src="js/water.js?v=0.13.0"></script>
-<script src="js/rift.js?v=0.13.0"></script>
-<script src="js/wake.js?v=0.13.0"></script>
-<script src="js/garden.js?v=0.13.0"></script>
-<script src="js/vault.js?v=0.13.0"></script>
-<script src="js/shoal.js?v=0.13.0"></script>
-<script src="js/whale.js?v=0.13.0"></script>
-<script src="js/vents.js?v=0.13.0"></script>
-<script src="js/geode.js?v=0.13.0"></script>
-<script src="js/nautilus.js?v=0.13.0"></script>
-<script src="js/logbook.js?v=0.13.0"></script>
-<script src="js/chart.js?v=0.13.0"></script>
-<script src="js/specimens.js?v=0.13.0"></script>
-<script src="js/journal.js?v=0.13.0"></script>
-<script src="js/main.js?v=0.13.0"></script>
+<script src="lib/three.min.js?v=0.14.0"></script>
+<script src="js/sim.js?v=0.14.0"></script>
+<script src="js/audio.js?v=0.14.0"></script>
+<script src="js/diver.js?v=0.14.0"></script>
+<script src="js/biolight.js?v=0.14.0"></script>
+<script src="js/terrain.js?v=0.14.0"></script>
+<script src="js/grotto.js?v=0.14.0"></script>
+<script src="js/stage.js?v=0.14.0"></script>
+<script src="js/fx.js?v=0.14.0"></script>
+<script src="js/hud.js?v=0.14.0"></script>
+<script src="js/current.js?v=0.14.0"></script>
+<script src="js/glass.js?v=0.14.0"></script>
+<script src="js/bell.js?v=0.14.0"></script>
+<script src="js/surface.js?v=0.14.0"></script>
+<script src="js/water.js?v=0.14.0"></script>
+<script src="js/rift.js?v=0.14.0"></script>
+<script src="js/wake.js?v=0.14.0"></script>
+<script src="js/garden.js?v=0.14.0"></script>
+<script src="js/vault.js?v=0.14.0"></script>
+<script src="js/shoal.js?v=0.14.0"></script>
+<script src="js/whale.js?v=0.14.0"></script>
+<script src="js/vents.js?v=0.14.0"></script>
+<script src="js/geode.js?v=0.14.0"></script>
+<script src="js/nautilus.js?v=0.14.0"></script>
+<script src="js/logbook.js?v=0.14.0"></script>
+<script src="js/chart.js?v=0.14.0"></script>
+<script src="js/specimens.js?v=0.14.0"></script>
+<script src="js/journal.js?v=0.14.0"></script>
+<script src="js/album.js?v=0.14.0"></script>
+<script src="js/studio.js?v=0.14.0"></script>
+<script src="js/main.js?v=0.14.0"></script>
 </body>
 </html>

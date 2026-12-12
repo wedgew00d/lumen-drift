@@ -1,5 +1,6 @@
-#logOpen{
-  display:flex;align-items:center;gap:7px;position:absolute;left:calc(3% + 211px);top:5%;
+#archiveKeys{position:absolute;left:calc(3% + 211px);top:5%;display:flex;gap:8px}
+#logOpen,#photoOpen{
+  display:flex;align-items:center;gap:7px;position:relative;
   color:#ffe2a5;background:#051925ba;cursor:pointer;font:13px system-ui;
   padding:8px 12px;border-radius:4px;border:1px solid #eac57c78;letter-spacing:1px
 }
@@ -9,14 +10,15 @@
   background:#ffe4a6;box-shadow:0 0 8px #f9b366;border:1px solid #091f2e;border-radius:50%}
 body.touch #logOpen span{display:none}
 @media(max-width:860px),(max-height:490px){
-  #logOpen{left:calc(3% + 166px);font-size:11px;padding:6px 9px;gap:4px}
+  #archiveKeys{left:calc(3% + 166px);gap:5px}
+  #logOpen,#photoOpen{font-size:11px;padding:6px 9px;gap:4px}
 }
-#frame.band #logOpen{left:auto;right:3%;top:2%}
+#frame.band #archiveKeys{left:auto;right:3%;top:2%}
 @media(max-width:700px){
-  body:not(.touch) #frame #logOpen{top:28%;left:3%;right:auto}
+  body:not(.touch) #frame #archiveKeys{top:28%;left:3%;right:auto}
 }
 @media(max-width:640px),(max-width:690px) and (max-height:450px){
-  body.touch #frame:not(.band) #logOpen{left:50%;top:auto;bottom:6%;transform:translateX(-50%)}
+  body.touch #frame:not(.band) #archiveKeys{left:50%;top:auto;bottom:6%;transform:translateX(-50%)}
 }
 #journal{
   --aqua:#82f4df;--amber:#ffda91;--rule:#71bec838;--dim:#88adbc;
