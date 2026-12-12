@@ -69,9 +69,11 @@ with sync_playwright() as pw:
                 snap('rotated')
             tap('#logOpen');tap('#guideTab')
             assert p.inner_text('#recordName')=='灯籠ダコ'
-            assert '1 / 11' in p.inner_text('#guideTab')
+            assert '1 / 12' in p.inner_text('#guideTab')
             tap('#revisit');ev('g.fast(64)')
             assert ev('g.observation.watching && wr.age<0')
+            tap('#jump');ev('g.fast(3)')
+            assert p.inner_text('#zone')=='星環の淵' and ev('!wr.root.visible')
             tap('#jump');ev('g.fast(3)')
             assert p.inner_text('#zone')=='有光層' and ev('!wr.root.visible')
         else:

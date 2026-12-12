@@ -3,18 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-<title>LUMEN DRIFT — 沈没船の墓場 v0.17.0</title>
+<title>LUMEN DRIFT — 星環の淵 v0.18.0</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="css/style.css?v=0.17.0">
-<link rel="stylesheet" href="css/photo.css?v=0.17.0">
-<link rel="stylesheet" href="css/journal.css?v=0.17.0">
-<link rel="stylesheet" href="css/time.css?v=0.17.0">
+<link rel="stylesheet" href="css/style.css?v=0.18.0">
+<link rel="stylesheet" href="css/photo.css?v=0.18.0">
+<link rel="stylesheet" href="css/journal.css?v=0.18.0">
+<link rel="stylesheet" href="css/time.css?v=0.18.0">
 </head>
 <body>
 <div id="frame">
   <div id="view"><canvas id="c"></canvas></div>
   <canvas id="hud"></canvas>
-  <div id="ver"></div><div id="brand"><i></i>LUMEN DRIFT<small>沈没船の墓場　v0.17.0</small></div>
+  <div id="ver"></div><div id="brand"><i></i>LUMEN DRIFT<small>星環の淵　v0.18.0</small></div>
 <button id="perf" aria-expanded="false" title="フレーム間隔と流体の計算範囲を表示（L）">
   <b id="rate">— FPS</b><span>出力 <strong id="outRes"></strong></span><span>内部 <strong id="baseRes"></strong></span>
   <small id="timings" hidden>描画間隔（直近2秒）<br><strong id="intervals"></strong><br><strong id="cells"></strong></small>
@@ -51,7 +51,7 @@
       <button id="bootReload" hidden>再読みこみ</button>
     </div>
   </div>
-  <div id="bar">WASD　遊泳　　Space　加速　　F　灯　　Q　光波　　C　観察　　0　群泳　　O　海底　　1 – 7 / Shift+8　水域　　Z　手帳　　8　撮影　　R　停止　　M　消音　　H　表示</div>
+  <div id="bar">WASD　遊泳　　Space　加速　　F　灯　　Q　光波　　C　観察　　0　群泳　　O　海底・全景　　1 – 7 / Shift+8・9　水域　　Z　手帳　　8　撮影　　R　停止　　M　消音　　H　表示</div>
 </div>
 <div id="timePanel" role="group" aria-label="海の時間と天候" hidden>
   <div class="dayHead"><button id="clockTab" aria-controls="timeControls">時間</button>
@@ -172,7 +172,7 @@
   <aside>
     <div class="lensHead"><b>カメラ設定</b><button id="homeLens" title="初期の構図とレンズに戻す"><svg><use href="#icoReset"/></svg>リセット</button></div>
     <div class="readouts">
-      <label>焦点距離<output for="focal"></output><input id="focal" type="range" min="16" max="110" step="1" value="28"></label>
+      <label>焦点距離<output for="focal"></output><input id="focal" type="range" min="8" max="110" step="1" value="28"></label>
       <label>ピント<output for="distance"></output><input id="distance" type="range" min="25" max="220" step=".5" value="64"></label>
       <label>絞り<output for="aperture"></output><input id="aperture" type="range" min="0" max="8" step="1" value="6"></label>
       <label>露出<output for="ev"></output><input id="ev" type="range" min="-2" max="2" step=".1" value="0"></label>
@@ -230,42 +230,43 @@
   addEventListener('load', function () { setTimeout(function () { fail('起動が終わりませんでした。再読みこみしてください。'); }, 4000); });
 })();
 </script>
-<script src="lib/three.min.js?v=0.17.0"></script>
-<script src="js/sim.js?v=0.17.0"></script>
-<script src="js/audio.js?v=0.17.0"></script>
-<script src="js/diver.js?v=0.17.0"></script>
-<script src="js/biolight.js?v=0.17.0"></script>
-<script src="js/terrain.js?v=0.17.0"></script>
-<script src="js/grotto.js?v=0.17.0"></script>
-<script src="js/stage.js?v=0.17.0"></script>
-<script src="js/fx.js?v=0.17.0"></script>
-<script src="js/hud.js?v=0.17.0"></script>
-<script src="js/current.js?v=0.17.0"></script>
-<script src="js/glass.js?v=0.17.0"></script>
-<script src="js/bell.js?v=0.17.0"></script>
-<script src="js/surface.js?v=0.17.0"></script>
-<script src="js/water.js?v=0.17.0"></script>
-<script src="js/rift.js?v=0.17.0"></script>
-<script src="js/wake.js?v=0.17.0"></script>
-<script src="js/garden.js?v=0.17.0"></script>
-<script src="js/vault.js?v=0.17.0"></script>
-<script src="js/shoal.js?v=0.17.0"></script>
-<script src="js/whale.js?v=0.17.0"></script>
-<script src="js/vents.js?v=0.17.0"></script>
-<script src="js/geode.js?v=0.17.0"></script>
-<script src="js/nautilus.js?v=0.17.0"></script>
-<script src="js/logbook.js?v=0.17.0"></script>
-<script src="js/chart.js?v=0.17.0"></script>
-<script src="js/specimens.js?v=0.17.0"></script>
-<script src="js/journal.js?v=0.17.0"></script>
-<script src="js/album.js?v=0.17.0"></script>
-<script src="js/studio.js?v=0.17.0"></script>
-<script src="js/weather.js?v=0.17.0"></script>
-<script src="js/day.js?v=0.17.0"></script>
-<script src="js/sky.js?v=0.17.0"></script>
-<script src="js/dial.js?v=0.17.0"></script>
-<script src="js/wreck.js?v=0.17.0"></script>
-<script src="js/octopus.js?v=0.17.0"></script>
-<script src="js/main.js?v=0.17.0"></script>
+<script src="lib/three.min.js?v=0.18.0"></script>
+<script src="js/sim.js?v=0.18.0"></script>
+<script src="js/audio.js?v=0.18.0"></script>
+<script src="js/diver.js?v=0.18.0"></script>
+<script src="js/biolight.js?v=0.18.0"></script>
+<script src="js/terrain.js?v=0.18.0"></script>
+<script src="js/grotto.js?v=0.18.0"></script>
+<script src="js/stage.js?v=0.18.0"></script>
+<script src="js/fx.js?v=0.18.0"></script>
+<script src="js/hud.js?v=0.18.0"></script>
+<script src="js/current.js?v=0.18.0"></script>
+<script src="js/glass.js?v=0.18.0"></script>
+<script src="js/bell.js?v=0.18.0"></script>
+<script src="js/surface.js?v=0.18.0"></script>
+<script src="js/water.js?v=0.18.0"></script>
+<script src="js/rift.js?v=0.18.0"></script>
+<script src="js/wake.js?v=0.18.0"></script>
+<script src="js/garden.js?v=0.18.0"></script>
+<script src="js/vault.js?v=0.18.0"></script>
+<script src="js/shoal.js?v=0.18.0"></script>
+<script src="js/whale.js?v=0.18.0"></script>
+<script src="js/vents.js?v=0.18.0"></script>
+<script src="js/geode.js?v=0.18.0"></script>
+<script src="js/nautilus.js?v=0.18.0"></script>
+<script src="js/logbook.js?v=0.18.0"></script>
+<script src="js/chart.js?v=0.18.0"></script>
+<script src="js/specimens.js?v=0.18.0"></script>
+<script src="js/journal.js?v=0.18.0"></script>
+<script src="js/album.js?v=0.18.0"></script>
+<script src="js/studio.js?v=0.18.0"></script>
+<script src="js/weather.js?v=0.18.0"></script>
+<script src="js/day.js?v=0.18.0"></script>
+<script src="js/sky.js?v=0.18.0"></script>
+<script src="js/dial.js?v=0.18.0"></script>
+<script src="js/wreck.js?v=0.18.0"></script>
+<script src="js/octopus.js?v=0.18.0"></script>
+<script src="js/abyss.js?v=0.18.0"></script>
+<script src="js/main.js?v=0.18.0"></script>
 </body>
 </html>

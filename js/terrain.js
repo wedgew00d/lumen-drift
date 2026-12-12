@@ -67,6 +67,10 @@ function buildTerrain(T,S,Z){
         outgoingLight=mix(outgoingLight,.25*outgoingLight+sand*(.1+rim*(.32+grit*.6))*back,
                           smoothstep(3300.,3550.,vWp.x));
       }
+      if(vWp.x>4310.){
+        vec3 basalt=vec3(.012,.026,.083)*(.42+blocks)+vec3(.036,.27,.44)*rim*(grain*.65+grit*.24);
+        outgoingLight=mix(outgoingLight,basalt*back+.24*outgoingLight,smoothstep(4310.,4550.,vWp.x));
+      }
       gl_FragColor=vec4(outgoingLight,diffuseColor.a);`);
   };
   const chunks=[];
@@ -99,6 +103,9 @@ function buildTerrain(T,S,Z){
     }
     function vertex(p,z=p[3]){
       if(p.length===4)sample(p);
+      // A shallow rim at the last chamber leaves the far coil visible.
+      // Keep the zero-depth contour shared by swimming and the fluid mask.
+      if(z< -33)z+=(-33-z)*Math.min(1,Math.max(0,(p[0]-4390)/230))*.96;
       const recess=z<0?Math.min(8,-z*.23):0;
       xyz.push(p[0]+p[4]*recess,-p[1]-p[5]*recess,z);
       aux.push(Math.max(0,p[2])+recess,p[5],p[6]);

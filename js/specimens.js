@@ -26,7 +26,34 @@ function specimen(c,id,x,y,size,t,mini=false){
     if(!mini)glow(x,y,r*4,f+'66');dot(x,y,r,f);
   }
   function fin(path,...colors){shape(path,grad(-5,-16,23,64,...colors),'#80effca8',1.1);}
-  if(id==='lantern'){
+  if(id==='astral'){
+    c.save();c.translate(0,6*wave);
+    glow(-36,7,211,'#3caaff4a');
+    // Read from the distant tail towards the face, as in the game lens.
+    const path=new Path2D('M 68 19 C 212 3 117 -107 -31 -103 S -262 -40 -225 47 C -193 124 -116 72 59 97 S 302 -36 117 -34 Q 54 -24 -53 -9');
+    const fill=grad(0,-116,0,132,'#72e8f2','#4474b7','#154768','#66cdda');
+    for(const [color,w] of [['#6ceeed55',26],['#a0fcf7',21],[fill,19],['#103863',12]]){
+      c.strokeStyle=color;c.lineWidth=w;c.stroke(path);
+    }
+    for(let i=0;i<150;i++){
+      const phase=i/150;
+      const th=phase*tau;
+      const k=(.5+.5*Math.cos(t*1.13-th))**8;
+      if(i%2===0)dot(213*Math.cos(th),112*Math.sin(th),.68+k*.92,'#56cfed6a');
+    }
+    c.setLineDash([1.4,9]);c.lineDashOffset=-t*14;
+    c.strokeStyle='#ffe2a5';c.lineWidth=4;c.stroke(path);c.setLineDash([]);
+    fin('M-38 -18 Q-5 -104 103 -75 L31 -42 L-6 -9Z','#76faff','#346ddc','#071f47');
+    fin('M-26 4 Q30 95 138 35 L66 19 L32 -21Z','#174270','#2cc5c4','#b2fffb');
+    shape('M-124 8 Q-118 -5 -91 -9 Q-65 -44 -9 -41 Q28 -35 77 -31 L72 -13 Q49 2 5 22 Q-33 39 -86 17 Q-120 18 -124 8Z',
+      grad(0,-48,0,29,'#b3ffff','#1c738f','#112e4e','#8ee7dc'),'#67e7ec',2);
+    shape('M-120 11 Q-77 14 -62 8 M-94 -10 Q-66 -37 18 -63 M-34 -10 Q16 -17 89 -58 M-33 -4 Q28 -6 83 23 M-42 4 Q9 8 71 43',null,'#89f9f3',2.3);
+    for(let i=0;i<3;i++)
+      shape(`M-98 14 C-187 ${85-i*16} -233 -21 -119 ${-53-i*5+wave*6}`,null,i?'#84eded':'#ffe392',1.5);
+    glow(-56,-9,36,'#ffb32d98');dot(-56,-9,18,'#002139');
+    dot(-56,-9,14,'#f9ab32');dot(-57,-10,4,'#170f21',11);pearl(-62,-14,3,'#ffffdb');
+    c.restore();
+  }else if(id==='lantern'){
     c.save();c.translate(0,25+8*wave);
     glow(0,-14,186,'#ec661043');
     // Draw the rear pairs first, with the two shorter arms curled forward.

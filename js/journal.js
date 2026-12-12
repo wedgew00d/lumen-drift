@@ -23,7 +23,7 @@ function createJournal(Z,sim,stations,freeze,travel,viewingSchool){
   };
   // Account for perspective before testing whether a subject is in view.
   // Only the dedicated garden lens or a close swim records the small polyps.
-  function encounter(camera,w,h,whale,ray,bell,bottom,moon,shoalSeen,octopus){
+  function encounter(camera,w,h,whale,ray,bell,bottom,moon,shoalSeen,octopus,eye){
     const p=sim.p;
     function inside(x,y,z,r=0){
       const k=camera.z/(camera.z-z);
@@ -40,6 +40,9 @@ function createJournal(Z,sim,stations,freeze,travel,viewingSchool){
         if(whale&&inside(whale.x,whale.y,whale.z,36))log.record(4,p);
         if((bottom||Math.hypot(p.x-1618,p.y+901)<71)&&inside(1618,-901,-7,9))log.record(5,p);
         if(shoalSeen)log.record(9,p);
+        break;
+      case 8:
+        if(eye&&inside(eye.x,eye.y,eye.z,17))log.record(11,p);
         break;
       case 7:
         if(octopus&&inside(octopus.x,octopus.y,octopus.z,16))log.record(10,p);
@@ -100,7 +103,7 @@ function createJournal(Z,sim,stations,freeze,travel,viewingSchool){
       c.beginPath();c.arc(cx,cy,r*k,0,Math.PI*2);
       c.strokeStyle=k===.83?'#95f3f12f':'#80dded17';c.stroke();
     }
-    const size=Math.min(w*.92,h*(id==='whale'?2.1:1.31));
+    const size=Math.min(w*.92,h*((id==='whale'||id==='astral')?2.1:1.31));
     if(!known(entry))c.globalAlpha=.18;
     specimen(c,id,cx,cy,size,t);
     c.globalAlpha=1;

@@ -90,7 +90,7 @@ with sync_playwright() as pw:
               DiveAudio.event=e=>{if(e.t==='thunder')rolls++;old(e)};
               document.body.classList.add('clean');clean.style.opacity=0""")
             for i,area in [(0,'shallow'),(4,'whale'),(2,'jelly'),(1,'rift'),
-                           (3,'coral'),(5,'vents'),(6,'geode')]:
+                           (3,'coral'),(5,'vents'),(6,'geode'),(7,'wreck'),(8,'abyss')]:
                 ev("""i=>{w.set('clear');for(let j=0;!w.ready&&j<270;j++)w.step();
                     g.warp(i);g.fast(54)}""",i)
                 if i in (4,2):

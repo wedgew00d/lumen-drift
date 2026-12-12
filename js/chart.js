@@ -63,12 +63,12 @@ function createChart(Z,log,stations){
       for(let i=0;i<trace.length;i+=2)lit.fillRect(trace[i]-r,trace[i+1]-r,2*r,2*r);
     }
   }
-  const labels=['浅瀬','薄明層','無光層','星灯洞','大空洞','黒煙の庭','晶洞','沈没船'];
-  const aim=[[490,88],[542,370],[201,649],[859,581],[1460,447],[2198,461],[2982,458],[3890,396]];
+  const labels=['浅瀬','薄明層','無光層','星灯洞','大空洞','黒煙の庭','晶洞','沈没船','星環の淵'];
+  const aim=[[490,88],[542,370],[201,649],[859,581],[1460,447],[2198,461],[2982,458],[3890,396],[5040,434]];
   // Place recovered plates in the negative space above the caves. Coordinates
   // are in the cross section, not the live positions of the animals.
   const plates=[[850,88,235],[833,310,251],[476,634,244],[1125,383,224],
-    [1486,194,480],[1730,372,166],[2114,227,278],[2389,285,301],[2982,194,400],[1850,126,258],[3820,167,345]];
+    [1486,194,480],[1730,372,166],[2114,227,278],[2389,285,301],[2982,194,400],[1850,126,258],[3820,167,345],[5050,184,698]];
   let mag=1,cx=Z.WORLD/2,cy=522,scale=1,boxes=[],icons=[];
   function focus(i){
     cx=mag===1?Z.WORLD/2:stations[i][0];
@@ -81,10 +81,12 @@ function createChart(Z,log,stations){
     const tiny=W<500;
     const extra=mag===1&&H-W*.4>206?Math.min(170,(H-W*.4-70)*.7):0;
     scale=Math.max(.03,Math.min((W-18)/Z.WORLD,(H-55-extra)/-Z.SEABED))*mag;
+    const compact=mag===1&&scale<=.118;
+    if(compact)scale=Math.min(scale,(W-50)/Z.WORLD);
     const sw=W/scale,sh=H/scale;
     cx=sw>=Z.WORLD?Z.WORLD/2:Math.max(sw*.42,Math.min(Z.WORLD-sw*.42,cx));
     cy=sh>=-Z.SEABED?522:Math.max(sh*.4,Math.min(-Z.SEABED-sh*.4,cy));
-    const X=x=>W*.5+(x-cx)*scale,Y=y=>(H+extra)*.5+(y-cy)*scale;
+    const X=x=>W*.5+(compact?16:0)+(x-cx)*scale,Y=y=>(H+extra)*.5+(y-cy)*scale;
     c.fillStyle='#061420';c.fillRect(0,0,W,H);
     c.drawImage(base.canvas,X(0),Y(0),Z.WORLD*scale,-Z.SEABED*scale);
     c.drawImage(lit.canvas,X(0),Y(0),Z.WORLD*scale,-Z.SEABED*scale);
@@ -94,7 +96,7 @@ function createChart(Z,log,stations){
     const grid=mag>1?100:200;
     for(let y=0;y<=1044;y+=grid){
       c.moveTo(0,Y(y));c.lineTo(W,Y(y));
-      if(!tiny&&Y(y)>42&&Y(y)<H-25)c.fillText((y/4)+' m',9,Y(y)-4);
+      if(!tiny&&!compact&&Y(y)>42&&Y(y)<H-25)c.fillText((y/4)+' m',9,Y(y)-4);
     }
     for(let x=0;x<=Z.WORLD;x+=grid){c.moveTo(X(x),0);c.lineTo(X(x),H);}
     c.strokeStyle='#91c5d828';c.stroke();
@@ -121,7 +123,7 @@ function createChart(Z,log,stations){
         c.fillText('この水域の生物は未発見',W*.5,y);
       }
     }
-    if(mag===1&&!extra&&scale>.156){
+    if(mag===1&&!extra&&scale>.118){
       for(const [j,[id,r]] of DiveLog.kinds.entries()){
         if(log.found[id]===undefined)continue;
         const [x,y,size]=plates[j];
@@ -130,6 +132,10 @@ function createChart(Z,log,stations){
     }
     // Route labels are in CSS pixels so they stay readable on a phone.
     boxes=[];
+    // The western three stations are almost vertical. Use CSS-pixel lanes,
+    // independent of the number of metres per pixel in the wider atlas.
+    const baseline=Y(854);
+    const spacing=Math.max(22,Math.min(30,(baseline-51)/2.4));
     c.textAlign='center';c.textBaseline='middle';
     for(let i=0;i<stations.length;i++){
       const [x0,y0]=stations[i],x=X(x0),y=Y(-y0);
@@ -138,9 +144,13 @@ function createChart(Z,log,stations){
       const color=unlocked?DiveLog.places[i][2]:'#87a6ba';
       const size=tiny?10:W>700?13:11;
       c.font='500 '+size+'px system-ui';
-      const label=labels[i],tw=c.measureText(label).width+16;
-      const tx=Math.min(W-tw/2-5,Math.max(tw/2+5,mag===1?X(aim[i][0]):x));
-      const ty=Math.min(H-34,Math.max(tx<120?32:tx>W-131?53:16,mag===1?Y(aim[i][1]):y-42));
+      const label=labels[i],tw=c.measureText(label).width+(compact?8:16);
+      let tx=Math.min(W-tw/2-5,Math.max(tw/2+5,mag===1?X(aim[i][0]):x));
+      let ty=Math.min(H-34,Math.max(tx<120?32:tx>W-131?53:16,mag===1?Y(aim[i][1]):y-42));
+      if(compact){
+        tx=i<3?23:88+(i-3)*(W-122)/5;
+        ty=baseline-31-(i<3?2-i:1-i%2)*spacing;
+      }
       c.lineWidth=1;c.strokeStyle=color+'ab';c.beginPath();c.moveTo(x,y);c.lineTo(tx,ty);c.stroke();
       ring(x,y,active?8:5,color);
       ring(x,y,3,unlocked?color:'#061420',true);
@@ -161,8 +171,9 @@ function createChart(Z,log,stations){
     c.fillText(unit+' m',W-bar-22,H-15);
   }
   function hit(x,y){
-    return boxes.find(b=>Math.abs(x-b.tx)<b.tw/2+4&&Math.abs(y-b.ty)<14)
-      ??boxes.find(b=>Math.hypot(x-b.x,y-b.y)<15)
+    const near=(a,b)=>Math.hypot(x-a.x,y-a.y)-Math.hypot(x-b.x,y-b.y);
+    return boxes.find(b=>Math.abs(x-b.tx)<b.tw/2+2&&Math.abs(y-b.ty)<12)
+      ??boxes.filter(b=>Math.hypot(x-b.x,y-b.y)<15).sort(near)[0]
       ??icons.find(b=>Math.abs(x-b.x)<b.w&&Math.abs(y-b.y)<b.h);
   }
   return {paint,pan,focus,zoom,hit,get mag(){return mag;}};

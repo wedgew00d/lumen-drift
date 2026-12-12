@@ -21,7 +21,8 @@ function swim(route) {
   assert.equal(Z.inBasin(p),target===1750);
   assert.equal(Z.inVents(p),target===2510);
   assert.equal(Z.inGeode(p),target===3290);
-  assert.equal(Z.inWreck(p),target>=3410);
+  assert.equal(Z.inWreck(p),target>=3410&&target<4360);
+  assert.equal(Z.inAbyss(p),target>=4360);
 }
 assert(Z.solid(734,-912));
 assert(!Z.hitBody(734,-873) && !Z.hitBody(734,-958));
@@ -31,7 +32,7 @@ const breach=[[3776,-854],[3860,-854],[3860,-698],[4070,-675],[4190,-695],[4190,
 for(const [x,to,y,m,h] of Z.decks){
   assert(Z.solid((x+to)/2,y+m*(to-x)/2-h/2));
 }
-for (const route of [cabin,breach,upper, lower, [[2510,-854],[2920,-854],[3290,-854]], [[1750,-854],[2222,-854],[2510,-854]], [[901,-861],[1450,-861],[1750,-861]]]) {
+for (const route of [[[4190,-797],[4290,-854],[4650,-854],[4912,-854],[5300,-854],[5700,-854]],cabin,breach,upper, lower, [[2510,-854],[2920,-854],[3290,-854]], [[1750,-854],[2222,-854],[2510,-854]], [[901,-861],[1450,-861],[1750,-861]]]) {
   swim(route);
   swim([...route].reverse());
 }

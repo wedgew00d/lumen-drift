@@ -174,7 +174,7 @@ function wreckLife(T,S,Z,root,u,mesh,geo,rand){
   }
   function update(t,w,on,bio,p,lamp,zoom){
     const cam=u.cam.value;
-    root.visible=cam.x+w/2>3390&&cam.y< -382;
+    root.visible=cam.x+w/2>3390&&cam.x-w/2<4360&&cam.y< -382;
     jet=null;
     if(!root.visible)return null;
     const a=on?lift(t):0;

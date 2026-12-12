@@ -108,6 +108,8 @@ with sync_playwright() as pw:
             act('#jump');ev('g.step(1)')
             assert p.inner_text('#zone')=='沈没船の墓場'
             act('#jump');ev('g.step(1)')
+            assert p.inner_text('#zone')=='星環の淵'
+            act('#jump');ev('g.step(1)')
             assert p.inner_text('#zone')=='有光層'
             act('#fxBtn');p.get_by_text('月虹の晶洞',exact=True).last.tap()
             ev('g.step(1)')

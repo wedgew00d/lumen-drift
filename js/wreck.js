@@ -43,7 +43,7 @@ function createWreck(T,S,Z,flowRect){
     }`,`
     varying vec3 p;
     void main(){
-      if(atPlane(p).x<3450.)discard;
+      if(atPlane(p).x<3450.||atPlane(p).x>4360.)discard;
       vec2 q=p.xy-vec2(3884.,-816.);
       float a=n(.0022*q+clock*.003),b=n(.005*q-vec2(clock*.004,0.));
       float x=(q.x-slant(.31)*q.y+18.*a)/(1.-clamp(q.y*.001,-.51,.55));

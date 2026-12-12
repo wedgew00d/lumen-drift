@@ -79,6 +79,19 @@ function thunder(depth){
   setTimeout(()=>{rainBed.src.disconnect(lp);lp.disconnect();g.disconnect();},3600);
 }
 function event(e) { if (!c) return;
+  if(e.t==='astral'){
+    // Slow beating partials. Schedule the next phrase on a simulation tick.
+    for(const [ratio,gain] of [[1,.038],[1.008,.014],[2,.016],[3.01,.006]]){
+      const hz=e.hz*ratio,t=c.currentTime,o=c.createOscillator(),g=c.createGain();
+      o.frequency.setValueAtTime(hz*.87,t);
+      o.frequency.exponentialRampToValueAtTime(hz*1.02,t+.71);
+      o.frequency.exponentialRampToValueAtTime(hz*.93,t+3.1);
+      g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(gain,t+.46);
+      g.gain.exponentialRampToValueAtTime(.00001,t+3.8);
+      o.connect(g);g.connect(master);o.start(t);o.stop(t+3.9);
+    }
+    return;
+  }
   if(e.t==='wreck'){
     for(const [ratio,gain] of [[1,.029],[2.03,.012],[3.81,.004],[5.16,.002]])
       blip(e.hz*ratio*1.011,e.hz*ratio,2.28,gain);

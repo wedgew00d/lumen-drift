@@ -78,7 +78,7 @@ with sync_playwright() as pw:
         assert ev('m.fish.every(f=>!f.split)') and ev('events')==[False,True]
         act('#logOpen');act('#guideTab')
         assert p.inner_text('#recordName')=='星織イワシ'
-        assert '2 / 11' in p.inner_text('#guideTab')
+        assert '2 / 12' in p.inner_text('#guideTab')
         snap('plate')
         act('#revisit')
         assert ev('g.observation.schoolView&&m.reached===0')

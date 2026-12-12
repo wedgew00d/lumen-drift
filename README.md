@@ -1,10 +1,12 @@
-# LUMEN DRIFT　沈没船の墓場　v0.17.0
+# LUMEN DRIFT　星環の淵　v0.18.0
 
 [Pages 公開版](https://wedgew00d.github.io/lumen-drift/)　／　[LINE 用](https://wedgew00d.github.io/lumen-drift/?openExternalBrowser=1)
 
-**[制作ノートと引き継ぎ](HANDOFF.md)**　沈没船・灯籠ダコ・海の天候・海の時間・写真館・星織イワシの群泳・月虹オウムガイ・結晶・探索記録・図鑑・熱水域・海底・星鯨・水面・クラゲ・照明・地形の比較画像、採用と見送りの理由、変更箇所、テスト、次の検証候補をまとめています。
+**[制作ノートと引き継ぎ](HANDOFF.md)**　星環竜とカメラ・沈没船・灯籠ダコ・海の天候・海の時間・写真館・星織イワシの群泳・月虹オウムガイ・結晶・探索記録・図鑑・熱水域・海底・星鯨・水面・クラゲ・照明・地形の比較画像、採用と見送りの理由、変更箇所、テスト、次の検証候補をまとめています。
 
 ゲームクリア条件のない環境表現デモ。index.html をブラウザで開く。外部通信は不要。WebGL2 と EXT_color_buffer_float のあるPCのChrome / Edge推奨。未対応環境では流体が無効になる。
+
+**[星環の淵へ直行](https://wedgew00d.github.io/lumen-drift/#abyss)**　／　[LINE 用](https://wedgew00d.github.io/lumen-drift/?openExternalBrowser=1#abyss)　「観察」→「光波」。10秒ほど手を止めて、瞳から走る光を追ってみよう。
 
 **[沈没船の墓場へ直行](https://wedgew00d.github.io/lumen-drift/#wreck)**　／　[LINE 用](https://wedgew00d.github.io/lumen-drift/?openExternalBrowser=1#wreck)　「観察」→「光波」で灯籠ダコの応答を見る。
 
@@ -14,18 +16,32 @@
 
 **「撮影」または `8` で時間を止めて撮影。** タップでピント、ドラッグで構図を決めてシャッター。手帳の「写真帖」から端末に保存できます。
 
-**「手帳」または Z で探索マップへ。** 8水域を泳いだ跡をたどり、生物図鑑の11種類に出会えます。初めて出会った生物がいると手帳に金色の点がつきます。途中で閉じても同じブラウザに記録が残ります。
+**「手帳」または Z で探索マップへ。** 9水域を泳いだ跡をたどり、生物図鑑の12種類に出会えます。初めて出会った生物がいると手帳に金色の点がつきます。途中で閉じても同じブラウザに記録が残ります。
 
 初期位置は第5水域「星鯨の大空洞」の群泳視点。**「光波」（PC は `Q`）を一度押して、6秒ほど待ってみよう。** 星鯨が光を返し、足元の群れが金と紅に分かれる。再び青緑に戻るころにもう一度、今度は群れの端をクリックしてみよう。音は最初の操作から。「演出・音」で音量を調整できる。
 
-- 1 浅瀬、2 薄明層、3 無光層、4 星灯洞、5 星鯨の大空洞、6 黒煙の庭、7 月虹の晶洞、Shift+8 沈没船の墓場。「水域を移動」で順に巡る。「演出・音」から直接移動もできる。
-- [巨大クラゲ](https://wedgew00d.github.io/lumen-drift/#deep)・[扇サンゴ](https://wedgew00d.github.io/lumen-drift/#grotto)・[星鯨](https://wedgew00d.github.io/lumen-drift/#whale)・[岩棚の海藻とポリプ](https://wedgew00d.github.io/lumen-drift/#garden)・[黒煙の庭](https://wedgew00d.github.io/lumen-drift/#vents)・[月虹オウムガイ](https://wedgew00d.github.io/lumen-drift/#moon)・[灯籠ダコ](https://wedgew00d.github.io/lumen-drift/#wreck)からも始められる。
+- 1 浅瀬、2 薄明層、3 無光層、4 星灯洞、5 星鯨の大空洞、6 黒煙の庭、7 月虹の晶洞、Shift+8 沈没船の墓場、Shift+9 星環の淵。「水域を移動」で順に巡る。「演出・音」から直接移動もできる。
+- [巨大クラゲ](https://wedgew00d.github.io/lumen-drift/#deep)・[扇サンゴ](https://wedgew00d.github.io/lumen-drift/#grotto)・[星鯨](https://wedgew00d.github.io/lumen-drift/#whale)・[岩棚の海藻とポリプ](https://wedgew00d.github.io/lumen-drift/#garden)・[黒煙の庭](https://wedgew00d.github.io/lumen-drift/#vents)・[月虹オウムガイ](https://wedgew00d.github.io/lumen-drift/#moon)・[灯籠ダコ](https://wedgew00d.github.io/lumen-drift/#wreck)・[星環竜](https://wedgew00d.github.io/lumen-drift/#abyss)からも始められる。
 - WASD または矢印で泳ぐ。Space / Shift で加速。F はライト、M は音、H は表示、G は流体と連動粒子、P は演出全体。ドラッグで水をかき混ぜる。タッチでは左側で泳ぎ、右側で水をかき混ぜる。横持ち推奨。
 
 ## Pages での試遊と更新
 
 - 動作確認した区切りで `main` に反映し、上の Pages の URL で試遊する。画面左上のバージョンを確認する。更新時は `index.html` の CSS とスクリプトの `?v=` もそろえ、前版のキャッシュとの混在を避ける。
-- 公開履歴は `git log --first-parent main` でたどれる。今回の直前は [v0.16.0 海の天候](https://github.com/wedgew00d/lumen-drift/tree/880b0a9c927b0fa743b0302a3eb517dc056fecde)。v0.17.0 の変更は1コミットにまとめた。取り消す場合は `git revert <対象のSHA>` で履歴を残す。
+- 公開履歴は `git log --first-parent main` でたどれる。今回の直前は [v0.17.0 沈没船の墓場](https://github.com/wedgew00d/lumen-drift/tree/1c8e38075c344137831fe7d82b679888310b71c8)。v0.18.0 の変更は1コミットにまとめた。取り消す場合は `git revert <対象のSHA>` で履歴を残す。
+
+## v0.18.0　星環の淵
+
+[星環竜のそばから始める](https://wedgew00d.github.io/lumen-drift/#abyss)　／　[LINE 用](https://wedgew00d.github.io/lumen-drift/?openExternalBrowser=1#abyss)
+
+![星環竜とダイバーの初対面](docs/v0180/face.jpg)
+
+沈没船から東に360 m、青い海が広がった。金色の瞳の前で **「観察」→「光波」**。光が走り始めたら、しばらく泳がずに眺めてみよう。約6秒で岩柱の向こうの尾が見え、やがて最後の一音が返る。腕を伸ばしているダイバーの大きさに注目。
+
+![光が鱗に沿って伝わり、尾まで見える](docs/v0180/ring.jpg)
+
+- PCでは `Shift+9` で移動して `C` → `Q` 。スマホでは「演出・音」から「星環の淵」を選べる。[横持ちでの見え方](docs/v0180/mobile.jpg)。
+- 「全景」（`O`）なら好きなだけ引きの構図を保てる。泳ぐと視点はダイバーへ戻る。端末で視差効果を減らす設定を使っているときは、光波を送っても自動では引かない。
+- [月夜の淵](https://wedgew00d.github.io/lumen-drift/?hour=22#abyss)でもう一度。撮影（`8`）の焦点距離は8 mmまで広がった。手帳の[生物図鑑](docs/v0180/plate.jpg)からも目元へ戻れる。従来の発見記録、航跡、写真を引き継ぐ。
 
 ## v0.17.0　沈没船の墓場
 

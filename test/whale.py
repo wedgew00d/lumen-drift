@@ -93,6 +93,9 @@ with sync_playwright() as pw:
         assert p.inner_text('#zone')=='沈没船の墓場'
         tap('#jump')
         p.evaluate('__game.step(1)')
+        assert p.inner_text('#zone')=='星環の淵'
+        tap('#jump')
+        p.evaluate('__game.step(1)')
         assert p.inner_text('#zone')=='有光層'
         assert p.evaluate('__game.S.spurLight.l.position.x===733 && __game.S.fanLight.l.position.x===976')
         assert not errors,errors
