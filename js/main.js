@@ -2,7 +2,7 @@
 // 1コマの流れ：影（ライトの1灯）→ 舞台（低解像度＋奥行き。粒と泡も一緒）→ もやと光（別の絵）→ にじみ・ぼかし → 画面の解像度で合成（ここで水のゆらぎを掛ける）。
 (function () {
 'use strict';
-const VERSION = 'v0.10.0';
+const VERSION = 'v0.11.0';
 const Z = DiveSim, AU = window.DiveAudio;
 const $ = id => document.getElementById(id), clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const frame = $('frame'), canvas = $('c');
@@ -323,7 +323,7 @@ function tick() {
   vents.tick(tSec,Z.inVents(sim.p)&&on("vents"),AU);
   const inp = readInput();
   if(Math.hypot(inp.ax||0,inp.ay||0)>.1 || inp.up||inp.down||inp.left||inp.right)watching=bottomView=false;
-  Z.step(sim, inp);visitBasin();
+  Z.step(sim, inp);visitBasin();notebook.log.visit(sim.p);
   for (const e of sim.events) if (AU) try { AU.event(e); } catch (_) { }
   sim.events.length = 0; Diver.step(A, sim.p);
   const p = sim.p, tx = trackX(p), ty = p.y + p.vy * 16 + (encounter?42*clamp(1-Math.abs(p.x-1450)/160,0,1):0); cam.x += (tx - cam.x) * 0.09; cam.y += (ty - cam.y) * 0.09; camClamp();
@@ -387,6 +387,8 @@ function draw() {
   if(giant && zoneWas===2)j.giant=giant;
   cave.update(tSec,center,tSec-pulseAt,H,on('bio'),W/zoom);
   const jets=whale.update(tSec-arrived,call,H,W/zoom,on('whale'),on('bio'));
+  notebook.encounter(camera.position,W/zoom,H/zoom,
+    on('whale')?whale.pod.position:null,zoneWas===1&&riftOn()?mantaAt(tSec):null,giant,bottomView);
   const emit=on('wake')&&enabled?jets:null;
   const jetsHot=vents.update(tSec,H,W/zoom,on('vents'),on('bio'));
   if(current)current.tick(tSec,sim.p,j,enabled,emit,jetsHot);
@@ -561,7 +563,7 @@ function warp(i) {
   encounter=false;arrived=tSec;visitBasin();wake?.reset();garden.reset();vents.reset();
   cam.x=(i===4||i===5)?trackX(p):W<282&&i===2?trackX(p):i===3?p.x+Math.max(0,50-W*.11):p.x;
   cam.y=p.y+(encounter?42:0);camClamp();A.pony.init=false;
-  zoneWas=Z.zoneAt(p.y);hud.setZone(zoneWas);
+  zoneWas=Z.zoneAt(p.y);hud.setZone(zoneWas);notebook.log.visit(p);
 }
 function compare(){FX.on=true;FX.old=false;FX.prior=!FX.prior;fxUI()}
 function hold(){paused=!paused;redraw=true;resetRate();$('hold').textContent=paused?'再生':'停止';}
@@ -569,7 +571,7 @@ $('compare').onclick=compare;
 $('hold').onclick=hold;
 function fxUI() {
   redraw=true;
-  $('compare').textContent=FX.old?'0.1.0':FX.prior?'旧 0.2.0':'新 0.10.0';
+  $('compare').textContent=FX.old?'0.1.0':FX.prior?'旧 0.2.0':'新 0.11.0';
   $('compare').classList.toggle('old',FX.old||FX.prior);
  const box = $('fxList'); box.innerHTML = '';
   const stats=document.createElement('div');stats.id='stats';stats.className='shint';box.appendChild(stats);info();
@@ -639,7 +641,20 @@ function measureRate(now){
 }
 document.addEventListener('visibilitychange',resetRate);
 
-window.__game = {vents,garden,wake,get song(){return call&&{...call}},whale, get flowRegion(){return current?.flow.region;}, get observation(){return {watching,zoom,focus,bottomView,bottomFocus}},get echo(){return contact&&{...contact}}, get sim() { return sim; }, get started() { return started; }, get boostLock() { return boostLock; }, get hero() { return A; }, hud, FX, draw, see(v) { SEE = v; }, seeNow() { return SEE; }, fxUI, S, F, cam, warp, get view() { return [W, H, FS]; },
+const notebook=createJournal(Z,sim,WARP,enter=>{
+  if(enter){
+    for(const k in held)held[k]=false;
+    stickEnd();pointers.clear();latch.lamp=0;showButtons({});activeStir=null;
+    $('fxPanel').classList.remove('show');
+  }
+  resetRate();redraw=true;
+},(i,id)=>{
+  warp(i);
+  if(id==='polyp')lookDown();
+  else if(id&&i>=2)watch();
+});
+
+window.__game = {notebook,vents,garden,wake,get song(){return call&&{...call}},whale, get flowRegion(){return current?.flow.region;}, get observation(){return {watching,zoom,focus,bottomView,bottomFocus}},get echo(){return contact&&{...contact}}, get sim() { return sim; }, get started() { return started; }, get boostLock() { return boostLock; }, get hero() { return A; }, hud, FX, draw, see(v) { SEE = v; }, seeNow() { return SEE; }, fxUI, S, F, cam, warp, get view() { return [W, H, FS]; },
   step(n) { for (let i = 0; i < (n || 1); i++) tick(); update(); draw(); hud.draw(); }, fast(n) { for (let i = 0; i < (n || 1); i++) { tick(); update(); } draw(); hud.draw(); },
   pad(btns, axes) { fakePad = btns ? { axes: axes || [0, 0], buttons: Array.from({ length: 16 }, (_, i) => ({ pressed: btns.includes(i) })) } : null; }, input(k) { ext = k; },
   place(x, y) { sim.p.x = x; sim.p.y = y; visitBasin();sim.p.vx = sim.p.vy = 0; cam.x = x; cam.y = y; camClamp(); A.pony.init = false; zoneWas = Z.zoneAt(y); hud.setZone(zoneWas, true); }, layout };
@@ -647,6 +662,7 @@ let last = performance.now(), acc = 0;
 function loop(now) {
   requestAnimationFrame(loop);                          // 先に次のコマを予約する（途中で落ちても止まらない）
   if (!RT) { layout(); last = now; if (!RT) return; }   // 読みこみ時に枠の大きさが 0 だった場合は、ここで作り直す
+  if(notebook.active){last=now;return;}
   if(paused){last=now;if(redraw){draw();redraw=false;}return;}
   acc += Math.min(0.1, (now - last) / 1000); last = now; let n = 0; while (acc >= 1 / 60 && n < 5) { tick(); acc -= 1 / 60; n++; }
   if (!started && navigator.getGamepads) for (const g of navigator.getGamepads()) if (g && g.buttons.some(b => b.pressed)) { start(); break; }      // パッドのボタンでも始められる
