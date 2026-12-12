@@ -177,7 +177,7 @@ return {flow,mask,stir(...args){ink=args},pulse(x,y){plume=[x,y]},tick(t,p,j,ena
  if(plume){const [x,y]=plume;flow.radial(localX(x),localY(y),168,.041/scaleY);for(let a=0;a<6.28;a+=Math.PI/4)inject(x+21*Math.cos(a),y+21*Math.sin(a),-27*Math.sin(a),27*Math.cos(a),1.6,.00013);plume=null}
  if(ink){inject(...ink);ink=null}
  if(p.spd>.08)inject(fx,fy,(-6*p.vx+5*Math.sin(ang*4))*k,(-6*p.vy+5*Math.cos(ang*4))*k,.32*k,.000115);
- if(!Z.inCave(p)&&!Z.inBasin(p)&&!Z.inVents(p))inject(j.x+15*Math.cos(ang),j.y-11,6*k*Math.sin(ang),-k*(6+4*Math.cos(ang)),.095*k,.00022);
+ if(!Z.inCave(p)&&!Z.inBasin(p)&&!Z.inVents(p)&&!Z.inGeode(p))inject(j.x+15*Math.cos(ang),j.y-11,6*k*Math.sin(ang),-k*(6+4*Math.cos(ang)),.095*k,.00022);
  // Two low-dye jets below the lip drive the trailing wake on contraction.
  if(j.giant && j.giant.jet>.05){
    const g=j.giant;

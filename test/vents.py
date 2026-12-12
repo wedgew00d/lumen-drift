@@ -5,7 +5,7 @@ import os,sys
 
 out=Path(sys.argv[1]) if len(sys.argv)>1 else None
 if out:out.mkdir(exist_ok=True,parents=True)
-url=(Path(__file__).resolve().parents[1]/'index.html').as_uri()+'?manual'
+url=(Path(__file__).resolve().parents[1]/'index.html').as_uri()+'?manual#vents'
 
 # Read a 7x7 patch above each mouth from the actual velocity field.
 measure="""hz=>{
@@ -112,6 +112,9 @@ with sync_playwright() as pw:
         assert p.evaluate('heard===1 && __game.vents.heat.y>.6')
         if out:p.screenshot(path=str(out/f'{w}-reply.jpg'),quality=94)
         if touch:
+            act('#jump')
+            p.evaluate('__game.step(1)')
+            assert p.inner_text('#zone')=='月虹の晶洞'
             act('#jump')
             p.evaluate('__game.step(1)')
             assert p.inner_text('#zone')=='有光層'

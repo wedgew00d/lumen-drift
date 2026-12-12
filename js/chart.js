@@ -63,15 +63,15 @@ function createChart(Z,log,stations){
       for(let i=0;i<trace.length;i+=2)lit.fillRect(trace[i]-r,trace[i+1]-r,2*r,2*r);
     }
   }
-  const labels=['浅瀬','薄明層','無光層','星灯洞','大空洞','黒煙の庭'];
-  const aim=[[490,88],[542,370],[201,649],[859,581],[1460,447],[2198,461]];
+  const labels=['浅瀬','薄明層','無光層','星灯洞','大空洞','黒煙の庭','晶洞'];
+  const aim=[[490,88],[542,370],[201,649],[859,581],[1460,447],[2198,461],[2982,458]];
   // Place recovered plates in the negative space above the caves. Coordinates
   // are in the cross section, not the live positions of the animals.
   const plates=[[850,88,235],[833,310,251],[476,634,244],[1125,383,224],
-    [1486,194,480],[1730,372,166],[2114,227,278],[2389,285,301]];
-  let mag=1,cx=1320,cy=522,scale=1,boxes=[],icons=[];
+    [1486,194,480],[1730,372,166],[2114,227,278],[2389,285,301],[2982,194,400]];
+  let mag=1,cx=Z.WORLD/2,cy=522,scale=1,boxes=[],icons=[];
   function focus(i){
-    cx=mag===1?1320:stations[i][0];
+    cx=mag===1?Z.WORLD/2:stations[i][0];
     cy=mag===1?522:-stations[i][1];
   }
   function pan(dx,dy){cx-=dx/scale;cy-=dy/scale;}
@@ -82,7 +82,7 @@ function createChart(Z,log,stations){
     const extra=mag===1&&H-W*.4>206?Math.min(170,(H-W*.4-70)*.7):0;
     scale=Math.max(.03,Math.min((W-18)/Z.WORLD,(H-55-extra)/-Z.SEABED))*mag;
     const sw=W/scale,sh=H/scale;
-    cx=sw>=Z.WORLD?1320:Math.max(sw*.42,Math.min(Z.WORLD-sw*.42,cx));
+    cx=sw>=Z.WORLD?Z.WORLD/2:Math.max(sw*.42,Math.min(Z.WORLD-sw*.42,cx));
     cy=sh>=-Z.SEABED?522:Math.max(sh*.4,Math.min(-Z.SEABED-sh*.4,cy));
     const X=x=>W*.5+(x-cx)*scale,Y=y=>(H+extra)*.5+(y-cy)*scale;
     c.fillStyle='#061420';c.fillRect(0,0,W,H);
@@ -96,7 +96,7 @@ function createChart(Z,log,stations){
       c.moveTo(0,Y(y));c.lineTo(W,Y(y));
       if(!tiny&&Y(y)>42&&Y(y)<H-25)c.fillText((y/4)+' m',9,Y(y)-4);
     }
-    for(let x=0;x<=2640;x+=grid){c.moveTo(X(x),0);c.lineTo(X(x),H);}
+    for(let x=0;x<=Z.WORLD;x+=grid){c.moveTo(X(x),0);c.lineTo(X(x),H);}
     c.strokeStyle='#91c5d828';c.stroke();
     const ring=(x,y,r,color,fill=false)=>{
       c.beginPath();c.arc(x,y,r,0,Math.PI*2);

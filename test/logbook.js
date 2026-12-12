@@ -6,6 +6,20 @@ require('../js/logbook.js');
 const Z=DiveSim,{survey,key}=DiveLog;
 const db=new Map();
 const storage={getItem:k=>db.get(k),setItem:(k,v)=>db.set(k,v)};
+// v0.11.0 had a 660 m wide sea. Keep the previous 1 m map, first
+// sighting, and no invented cells in the newly opened eastern region.
+const compact=survey({...Z,WORLD:2640},storage);
+compact.visit({x:2222,y:-854});compact.record(7,{x:2222,y:-854});compact.flush();
+assert.equal(compact.visited.length,21533);
+const expanded=survey(Z,storage);
+assert.equal(expanded.found.shrimp,213.5);
+assert.equal(expanded.regions,32);
+const k=expanded.cols*213+555;
+assert(expanded.visited[k>>3]&(1<<(k&7)));
+expanded.visit({x:2920,y:-854});expanded.record(8,{x:2920,y:-854});expanded.flush();
+assert.equal(survey(Z,storage).regions,96);
+assert.deepEqual(survey(Z,storage).found,{shrimp:213.5,nautilus:213.5});
+db.clear();
 const news=[];
 const log=survey(Z,storage,i=>news.push(i));
 const other=survey(Z,storage);
@@ -13,7 +27,7 @@ const touched=(book,x,y)=>{
   const i=Math.floor(x/Z.STEP)+Math.floor(-y/Z.STEP)*book.cols;
   return !!(book.visited[i>>3]&(1<<(i&7)));
 };
-assert.equal(log.visited.length,21533);
+assert.equal(log.visited.length,Math.ceil(870*261/8));
 const a={x:300,y:-48},b={x:1450,y:-854};
 log.visit(a);log.record(0,a);log.record(1,a);
 log.visit(b);log.record(4,b);log.record(4,{...b,y:-860});
@@ -48,14 +62,14 @@ for(const raw of ['{','null','{}','{"cols":660,"rows":261,"track":"AA=="}']){
 const large=survey({...Z,WORLD:Z.WORLD+100,SEABED:Z.SEABED-20},storage);
 assert(touched(large,300,-48)&&touched(large,1600,-854));
 assert.deepEqual(large.found,joined.found);
-large.visit({x:2704,y:-870});large.flush();
+large.visit({x:3540,y:-870});large.flush();
 const future=db.get(key);
 joined.visit({x:302,y:-52});joined.flush();
 assert(!joined.saved);
 assert.equal(db.get(key),future);
-assert(touched(survey({...Z,WORLD:Z.WORLD+100,SEABED:Z.SEABED-20},storage),2704,-870));
+assert(touched(survey({...Z,WORLD:Z.WORLD+100,SEABED:Z.SEABED-20},storage),3540,-870));
 const bad=JSON.parse(future);
-bad.cols=660;bad.rows=261;
+bad.cols=log.cols;bad.rows=log.rows;
 bad.track=btoa(String.fromCharCode(...joined.visited));
 bad.found={shoal:-1,whale:1000,fan:'1',polyp:220,alien:90};
 assert.deepEqual(survey(Z,{getItem:()=>JSON.stringify(bad)}).found,{polyp:220});

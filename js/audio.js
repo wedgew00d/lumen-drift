@@ -26,6 +26,11 @@ function event(e) { if (!c) return;
     blip(369,294,1.13,.012,.065);
     blip(588,392,.92,.007,.21);
   }
+  else if (e.t === 'prism') {
+    // A short attack and inharmonic partial give the crystals a glassy decay.
+    for(const [ratio,gain] of [[1,.018],[2.014,.005],[3.97,.0025]])
+      blip(e.hz*ratio*1.008,e.hz*ratio,1.54,gain);
+  }
   else if (e.t === 'vent') {
     // The pressure pulse reaches the listener before the higher bubbles.
     blip(112,48,1.3,.042);

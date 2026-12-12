@@ -23,7 +23,7 @@ function createJournal(Z,sim,stations,freeze,travel){
   };
   // Account for perspective before testing whether a subject is in view.
   // Only the dedicated garden lens or a close swim records the small polyps.
-  function encounter(camera,w,h,whale,ray,bell,bottom){
+  function encounter(camera,w,h,whale,ray,bell,bottom,moon){
     const p=sim.p;
     function inside(x,y,z,r=0){
       const k=camera.z/(camera.z-z);
@@ -39,6 +39,9 @@ function createJournal(Z,sim,stations,freeze,travel){
       case 4:
         if(whale&&inside(whale.x,whale.y,whale.z,36))log.record(4,p);
         if((bottom||Math.hypot(p.x-1618,p.y+901)<71)&&inside(1618,-901,-7,9))log.record(5,p);
+        break;
+      case 6:
+        if(moon&&inside(moon.x,moon.y,moon.z,27))log.record(8,p);
         break;
       case 5:
         if(inside(2305,-943,-3)||inside(2389,-925,-4)||inside(2185,-923,-4))log.record(6,p);

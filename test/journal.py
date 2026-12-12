@@ -5,7 +5,7 @@ import os, sys
 
 out=Path(sys.argv[1]) if len(sys.argv)>1 else None
 if out:out.mkdir(parents=True,exist_ok=True)
-url=(Path(__file__).resolve().parents[1]/'index.html').as_uri()
+url=(Path(__file__).resolve().parents[1]/'index.html').as_uri()+'#vents'
 with sync_playwright() as pw:
     b=pw.chromium.launch(executable_path=os.getenv('CHROME_BIN'),args=['--enable-unsafe-swiftshader'])
     for touch in [False,True]:
@@ -55,7 +55,7 @@ with sync_playwright() as pw:
         before=ev('__game.sim.frame')
         ev('advance(startAt+500);advance(startAt+800)')
         assert before==ev('__game.sim.frame')
-        assert '1 / 6' in p.inner_text('#atlasTab')
+        assert '1 / 7' in p.inner_text('#atlasTab')
         act('#guideTab')
         pick(2)
         assert '未発見' in p.inner_text('#recordName') and '観察' in p.inner_text('#recordNote')
@@ -87,6 +87,8 @@ with sync_playwright() as pw:
             assert ev('__game.observation.bottomView')
         else:
             press('ArrowRight')
+            assert p.inner_text('#recordName')=='月虹の晶洞'
+            press('ArrowRight')
             assert p.inner_text('#recordName')=='浅瀬'
             press('Escape')
             ev('advance(startAt+900)')
@@ -94,23 +96,24 @@ with sync_playwright() as pw:
             press('r');press('z');press('r');press('z')
             assert p.inner_text('#hold')=='再生'
             press('r')
-            for n in '12345':
+            for n in '712345':
                 press(n);ev('__game.fast(8)')
             assert ev('__game.notebook.log.found.polyp===undefined')
             press('o');ev('__game.fast(60)')
             ev('__game.input({right:true,boost:true});__game.fast(304);__game.input(null);__game.fast(60)')
             act('#logOpen')
-            assert '6 / 6' in p.inner_text('#atlasTab')
-            assert '8 / 8' in p.inner_text('#guideTab')
+            assert '7 / 7' in p.inner_text('#atlasTab')
+            assert '9 / 9' in p.inner_text('#guideTab')
             snap('chart')
             # The whale plate is also a shortcut to the guide.
             rect=p.locator('#bookArt').bounding_box()
-            factor=min((rect['width']-18)/2640,(rect['height']-55)/1044)
-            p.mouse.click(rect['x']+rect['width']*.5+166*factor,rect['y']+rect['height']*.5-328*factor)
+            factor=min((rect['width']-18)/3480,(rect['height']-55)/1044)
+            p.mouse.click(rect['x']+rect['width']*.5-254*factor,rect['y']+rect['height']*.5-328*factor)
             assert p.inner_text('#recordName')=='星鯨'
-            for i in range(8):
+            for i in range(9):
                 pick(i)
                 assert p.inner_text('#recordName')==ev('i=>DiveLog.kinds[i][2]',i)
+                if i==8:snap('nautilus')
                 if i in (2,4):snap(['','','jelly','','whale'][i])
             pick(2);act('#revisit')
             assert ev('__game.observation.watching && DiveLog.region(DiveSim,__game.sim.p)===2')
@@ -119,7 +122,7 @@ with sync_playwright() as pw:
             p.reload()
             assert ev('localStorage.getItem(DiveLog.key)')==data
             press('z')
-            assert '8 / 8' in p.inner_text('#guideTab')
+            assert '9 / 9' in p.inner_text('#guideTab')
             assert ev('s=>JSON.parse(s).track===JSON.parse(localStorage.getItem(DiveLog.key)).track',data)
         assert not errors,errors
         print('touch' if touch else 'keyboard/mouse','OK')

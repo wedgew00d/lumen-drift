@@ -44,7 +44,7 @@ function buildTerrain(T,S,Z){
       }else outgoingLight+=rimLight*.65;
       // The hot seams are restricted to the lower cliff near the chimneys.
       if(vWp.x>1820. && vWp.y< -852.){
-        float hot=smoothstep(1820.,2100.,vWp.x)*smoothstep(852.,956.,-vWp.y);
+        float hot=(1.-smoothstep(2490.,2700.,vWp.x))*smoothstep(1820.,2100.,vWp.x)*smoothstep(852.,956.,-vWp.y);
         float band=abs(sin(plane.x*.081+plane.y*.064+grit*4.+grain*.29));
         float fork=abs(sin(plane.x*.18-plane.y*.161+blocks*7.+grain*.54));
         float cut=(1.-smoothstep(.012,.17,min(band,fork+.071)))*smoothstep(.29,.69,blocks+.25*grit);
@@ -54,6 +54,12 @@ function buildTerrain(T,S,Z){
         crust+=vec3(.37,.073,.019)*exp(-band*4.)*(grit+.24);
         crust+=vec3(1.88,.314,.023)*cut*(.74+melt);
         outgoingLight=mix(outgoingLight,outgoingLight*.39+crust*back,hot);
+      }
+      if(vWp.x>2500.){
+        float seamLight=pow(max(.0,cos(plane.x*.085+plane.y*.046+blocks*6.)),16.);
+        vec3 jade=mix(vec3(.21,.066,.52),vec3(.023,.86,.68),blocks);
+        vec3 shade=jade*(.042+rim*(.24+.44*seamLight)*(.4+grain));
+        outgoingLight=mix(outgoingLight,.31*outgoingLight+shade*back,smoothstep(2500.,2730.,vWp.x));
       }
       gl_FragColor=vec4(outgoingLight,diffuseColor.a);`);
   };

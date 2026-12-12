@@ -468,7 +468,7 @@ function createVents(T,S,Z,flowRect){
   }
   function update(t,h,w,enabled,lighting){
     const eye=S.SU.uCam.value;
-    group.visible=eye.x+w*.5>1800 && eye.y< -440;
+    group.visible=eye.x+w*.5>1800 && eye.x-w*.5<2740 && eye.y< -440;
     lens.hotWater.value=clouds.visible=group.visible&&enabled;
     if(!group.visible)return null;
     u.height.value=h;

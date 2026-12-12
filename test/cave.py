@@ -71,6 +71,9 @@ with sync_playwright() as pw:
             assert p.inner_text('#zone')=='黒煙の庭'
             p.tap('#jump')
             p.evaluate('__game.step(1)')
+            assert p.inner_text('#zone')=='月虹の晶洞'
+            p.tap('#jump')
+            p.evaluate('__game.step(1)')
             assert p.inner_text('#zone')=='有光層'
         assert not errors,errors
         print(w,'OK')

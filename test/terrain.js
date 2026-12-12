@@ -20,10 +20,11 @@ function swim(route) {
   assert.equal(Z.inCave(p),target===901);
   assert.equal(Z.inBasin(p),target===1750);
   assert.equal(Z.inVents(p),target===2510);
+  assert.equal(Z.inGeode(p),target===3290);
 }
 assert(Z.solid(734,-912));
 assert(!Z.hitBody(734,-873) && !Z.hitBody(734,-958));
-for (const route of [upper, lower, [[1750,-854],[2222,-854],[2510,-854]], [[901,-861],[1450,-861],[1750,-861]]]) {
+for (const route of [upper, lower, [[2510,-854],[2920,-854],[3290,-854]], [[1750,-854],[2222,-854],[2510,-854]], [[901,-861],[1450,-861],[1750,-861]]]) {
   swim(route);
   swim([...route].reverse());
 }
