@@ -5,7 +5,7 @@ function createWhale(T,S,Z,wake){
   const rand=Z.mulberry(7162),PI=Math.PI,tau=2*PI;
   const slot=value=>({value}),u={clock:slot(0),age:slot(-10),noise:S.SU.tNoise,
     light:slot(new T.Vector3()),height:slot(240),song:slot(0)};
-  buildVault(T,root,u,Z,wake);
+  buildVault(T,root,u,Z,wake,S.garden);
   const clamp=x=>Math.max(0,Math.min(1,x));
   // Cross sections: x, axis height, vertical radius, half beam.
   const ribs=[[-154,0,0,0],[-153,.7,5,6],[-148,1,11,15],[-135,1,17,23],

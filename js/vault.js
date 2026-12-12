@@ -1,6 +1,6 @@
 // Three depths. A high shaft behind the orbit, stepped basalt at the
 // sides and small drifting animals silhouetted in front of the whale.
-function buildVault(T,root,u,Z,wake){
+function buildVault(T,root,u,Z,wake,garden){
   const rand=Z.mulberry(70834),tau=2*Math.PI;
   const vs=`
     varying vec3 p;
@@ -97,6 +97,7 @@ function buildVault(T,root,u,Z,wake){
     }`);
   // Share the GPU displacement with the fish. No float target is needed
   // on devices with the procedural fallback.
+  Object.assign(u,garden.shared);
   u.live=wake?wake.uniforms.live:{value:false};
   u.history=wake?wake.uniforms.history:{value:null};
   for(let i=0;i<172;i++){
@@ -112,6 +113,7 @@ function buildVault(T,root,u,Z,wake){
       ${vaultSchoolGLSL}
       uniform bool live;
       uniform sampler2D history;
+      ${gardenMotion}
       attribute vec3 params;
       uniform float clock,height,song;
       varying vec3 v;
@@ -130,8 +132,11 @@ function buildVault(T,root,u,Z,wake){
           v=vec3(.57+tw+song+speed,1.,b);
         }else{
           p.y+=params.x*b;p.x+=b*(sin(phase+b*1.3)*4.+params.x*cos(a)*.27);
-          r=b>.99?11.:4.;
-          v=vec3(b>.99?.73+tw+song:.13+b*.25,0.,b);
+          vec4 ripple=bedState(position.x);
+          p.x+=ripple.x*params.x*b*b*.8;
+          p.y-=abs(ripple.x)*params.x*b*b*.26;
+          r=b>.99?11.+ripple.w*6.:4.;
+          v=vec3(b>.99?.73+tw+song+ripple.w*1.12:.13+b*.25,0.,b);
         }
         vec4 view=modelViewMatrix*vec4(p,1.);
         gl_Position=projectionMatrix*view;

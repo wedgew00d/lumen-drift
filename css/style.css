@@ -167,3 +167,13 @@ body.touch #frame.band #perf{top:calc(1.8% + 22px);font-size:10px}
   body.touch #frame:not(.band) #read{top:calc(5% + 61px)}
 }
 body.touch #frame:not(.band) #perf[aria-expanded=true]~#read{top:max(24%,calc(5% + 123px))}
+
+#seabed{color:#ffdaa4;border-color:#ffbd8469}
+#seabed[aria-pressed=true]{background:#ffdbab;color:#151826}
+@media(max-width:740px){
+  #frame nav{gap:4px}
+  #frame nav button{padding:7px 6px;letter-spacing:1px}
+}
+@media(max-width:360px){
+  body.touch #frame nav button{padding:7px 5px;letter-spacing:0}
+}
