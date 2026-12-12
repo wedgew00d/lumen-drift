@@ -225,6 +225,7 @@ function createWhale(T,S,Z,wake){
   // the swimming plane, so it can catch the suit at the real animal's depth.
   const cold=S.spurLight.l,warm=S.fanLight.l;
   const spur=cold.position.clone(),fan=warm.position.clone();
+  const blue=cold.color.clone(),amber=warm.color.clone();
   const glint=new T.Vector3();
   // Project a point on each fluke onto the same plane that the diver stirs.
   // Differentiate the flex, not screen position: moving the camera cannot
@@ -248,7 +249,8 @@ function createWhale(T,S,Z,wake){
   function update(t,echo,h,width,enabled,lighting){
     const cam=S.SU.uCam.value;
     cold.position.copy(spur);warm.position.copy(fan);
-    root.visible=cam.x+width*.5>1110 && cam.y< -365;
+    cold.color.copy(blue); warm.color.copy(amber);
+    root.visible=cam.x+width*.5>1110 && cam.x-width*.5<1990 && cam.y< -365;
     if(!root.visible)return null;
     eyeAt(t);
     u.clock.value=t;u.height.value=h;u.age.value=echo?t-echo.at:-20;

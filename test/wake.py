@@ -3,7 +3,7 @@ from pathlib import Path
 import os,sys
 from playwright.sync_api import sync_playwright
 
-url=(Path(__file__).resolve().parents[1]/'index.html').as_uri()+'?manual'
+url=(Path(__file__).resolve().parents[1]/'index.html').as_uri()+'?manual#whale'
 out=Path(sys.argv[1]) if len(sys.argv)>1 else None
 if out: out.mkdir(parents=True,exist_ok=True)
 with sync_playwright() as pw:
@@ -140,6 +140,13 @@ with sync_playwright() as pw:
     p.evaluate('__game.fast(86)')
     assert p.inner_text('#flow')=='流体 非対応'
     assert p.evaluate('__game.wake===null && __game.song.sounded')
+    p.keyboard.press('6')
+    p.keyboard.press('c')
+    p.evaluate('__game.fast(57)')
+    p.keyboard.press('q')
+    p.evaluate('__game.fast(74)')
+    assert p.inner_text('#zone')=='黒煙の庭'
+    assert p.evaluate('__game.vents.clouds.visible && __game.vents.heat.y>.6')
     assert not errors,errors
     print('No-float fallback OK')
     b.close()

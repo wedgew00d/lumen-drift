@@ -30,7 +30,8 @@ function makeFluid(P){ // P: velDiss, dyeDiss, iter, gradK, curl, disp
     vort:mat(`
       uniform sampler2D uV,T;
       uniform float dt,curl;
-      uniform bool beating;
+      uniform bool beating,boiling;
+      uniform vec4 upwelling[3];
       uniform vec4 port,starboard;
       vec2 jet(vec2 world,vec4 fin){
         vec2 a=fin.zw/max(length(fin.zw),.0001);
@@ -44,14 +45,26 @@ function makeFluid(P){ // P: velDiss, dyeDiss, iter, gradK, curl, disp
         float c=texture2D(T,vUv).x;
         vec2 f=.5*vec2(abs(U)-abs(B),abs(R)-abs(L));
         f/=length(f)+1e-4; f*=curl*c; f.y*=-1.;
-        if(beating){
+        if(beating||boiling){
           vec2 world=(flowRect.xy+vUv*flowRect.zw-vec2(0.,1.))*vec2(${X}.0,${Y}.0);
-          vec2 force=jet(world,port)+jet(world,starboard);
+          vec2 force=beating ? jet(world,port)+jet(world,starboard) : vec2(0.);
+          if(boiling){
+            for(int i=0;i<3;i++){
+              vec4 v=upwelling[i];
+              vec2 p=world-v.xy;
+              if(abs(p.x)<44. && abs(p.y)<77.) {
+                // Narrow updraft, broad return flow. Apply before the pressure solve.
+                vec2 q=vec2((p.x-.26*v.z*p.y)/10.,(p.y-18.)/24.);
+                force+=vec2(v.z-.14*q.x,1.-.73*q.x*q.x)*v.w*exp(-dot(q,q));
+              }
+            }
+          }
           f+=force*(1.-rock(vUv));
         }
         vec2 v=texture2D(uV,vUv).xy+f*dt;
         gl_FragColor=vec4(clamp(v,-1000.,1000.),0.,1.);
       }`,{uV:{value:null},T:{value:null},dt:{value:.016},curl:{value:P.curl},
+        boiling:{value:false},upwelling:{value:Array.from({length:3},()=>new THREE.Vector4())},
         beating:{value:false},port:{value:new THREE.Vector4()},starboard:{value:new THREE.Vector4()}}),
     div:mat("uniform sampler2D uV; void main(){ vec2 c=texture2D(uV,vUv).xy; float L=texture2D(uV,vUv-vec2(texel.x,0.)).x, R=texture2D(uV,vUv+vec2(texel.x,0.)).x, B=texture2D(uV,vUv-vec2(0.,texel.y)).y, U=texture2D(uV,vUv+vec2(0.,texel.y)).y; if(vUv.x-texel.x<0.) L=-c.x; if(vUv.x+texel.x>1.) R=-c.x; if(vUv.y-texel.y<0.) B=-c.y; if(vUv.y+texel.y>1.) U=-c.y; if(rock(vUv-vec2(texel.x,0.))>.5)L=-c.x;if(rock(vUv+vec2(texel.x,0.))>.5)R=-c.x;if(rock(vUv-vec2(0.,texel.y))>.5)B=-c.y;if(rock(vUv+vec2(0.,texel.y))>.5)U=-c.y; gl_FragColor=vec4(.5*(R-L+U-B),0.,0.,1.); }",{uV:{value:null}}),
     clr:mat("uniform sampler2D uT; uniform float val; void main(){ gl_FragColor=val*texture2D(uT,vUv); }",{uT:{value:null},val:{value:.8}}),
@@ -96,10 +109,12 @@ function makeFluid(P){ // P: velDiss, dyeDiss, iter, gradK, curl, disp
       if(d){ u.uT.value=dye.read.texture; u.col.value.set(d,0,0); u.rad.value=(rad||.0022)*.5; run(m.splat,dye.write); dye.swap(); }
     },
     radial(x,y,amp,sig){ const u=m.radial.uniforms; u.pt.value.set(x,y); u.amp.value=amp; u.sig.value=sig; u.uT.value=vel.read.texture; run(m.radial,vel.write); vel.swap(); },
-    step(dt,jets){
+    step(dt,jets,vents){
       if(P.curl>0){
         const u=m.vort.uniforms;
         u.beating.value=!!jets;
+        u.boiling.value=!!vents;
+        if(vents)u.upwelling.value=vents;
         if(jets){u.port.value.copy(jets.a);u.starboard.value.copy(jets.b);}
         m.curl.uniforms.uV.value=vel.read.texture; run(m.curl,clT);
         m.vort.uniforms.uV.value=vel.read.texture; m.vort.uniforms.T.value=clT.texture; m.vort.uniforms.dt.value=dt; run(m.vort,vel.write); vel.swap();
@@ -155,14 +170,14 @@ function inject(x,y,vx,vy,d,r){
  if(u<-.06||v<-.08||u>1.06||v>1.08)return;
  flow.splat(u,v,vx,vy,d,r/(scaleY*scaleY));
 }
-return {flow,mask,stir(...args){ink=args},pulse(x,y){plume=[x,y]},tick(t,p,j,enabled,jets){
+return {flow,mask,stir(...args){ink=args},pulse(x,y){plume=[x,y]},tick(t,p,j,enabled,jets,vents){
  pts.visible=enabled;
  let dt=last<0?.03:Math.min(.05,t-last);last=t;if(!enabled||dt<=0)return;
  const k=dt*60,ang=t*3,fx=p.x-12*p.face,fy=p.y-5;
  if(plume){const [x,y]=plume;flow.radial(localX(x),localY(y),168,.041/scaleY);for(let a=0;a<6.28;a+=Math.PI/4)inject(x+21*Math.cos(a),y+21*Math.sin(a),-27*Math.sin(a),27*Math.cos(a),1.6,.00013);plume=null}
  if(ink){inject(...ink);ink=null}
  if(p.spd>.08)inject(fx,fy,(-6*p.vx+5*Math.sin(ang*4))*k,(-6*p.vy+5*Math.cos(ang*4))*k,.32*k,.000115);
- if(!Z.inCave(p)&&!Z.inBasin(p))inject(j.x+15*Math.cos(ang),j.y-11,6*k*Math.sin(ang),-k*(6+4*Math.cos(ang)),.095*k,.00022);
+ if(!Z.inCave(p)&&!Z.inBasin(p)&&!Z.inVents(p))inject(j.x+15*Math.cos(ang),j.y-11,6*k*Math.sin(ang),-k*(6+4*Math.cos(ang)),.095*k,.00022);
  // Two low-dye jets below the lip drive the trailing wake on contraction.
  if(j.giant && j.giant.jet>.05){
    const g=j.giant;
@@ -170,7 +185,7 @@ return {flow,mask,stir(...args){ink=args},pulse(x,y){plume=[x,y]},tick(t,p,j,ena
      inject(g.x+side*19,g.y-20,side*6*k*g.jet,-13*k*g.jet,.018*k*g.jet,.00022);
    }
  }
- flow.step(dt,jets);
+ flow.step(dt,jets,vents);
  U.origin.value.set(j.x/X,1+j.y/Y);U.source.value.set(fx/X,1+fy/Y);U.pos.value=a.texture;U.vel.value=flow.vel;U.dye.value=flow.dye;U.time.value=t;U.dt.value=dt;
  FQ.quad.material=step;renderer.setRenderTarget(b);renderer.render(FQ.sc,FQ.cam);[a,b]=[b,a];U.pos.value=a.texture;renderer.setRenderTarget(null)
 }};

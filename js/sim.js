@@ -18,7 +18,7 @@ for (let r = 0; r < ROWS; r++) { const q = prof(-(r + 0.5) * ROW);
   if (R[r] - L[r] < 116) { const m = (L[r] + R[r]) / 2; L[r] = Math.round((m - 58) / 4) * 4; R[r] = L[r] + 116; } }
 // Positive samples are rock. The grid diagonal and interpolation here also
 // define the zero crossings used by the cliff mesh and the fluid mask.
-const WORLD=1920, DEEP=47*ROW, STEP=4, COLS=WORLD/STEP+1;
+const WORLD=2640, DEEP=47*ROW, STEP=4, COLS=WORLD/STEP+1;
 const FLOW_W=Math.round(WORLD/3.75), FLOW_H=Math.round(-SEABED/3.75);
 const field=new Float32Array(COLS*((-SEABED-DEEP)/STEP+1));
 const caveX=618;
@@ -43,10 +43,15 @@ function floorDepth(x){
 // The eastern passage shares a single contour with the grotto and basin.
 const vault=[[1076,832],[1140,807],[1206,838],[1240,797],[1285,821],
  [1330,711],[1372,663],[1480,606],[1516,640],[1590,586],[1678,618],
- [1714,650],[1765,624],[1868,718],[1900,795]];
+ [1714,650],[1765,624],[1868,718],[1900,795],
+ [1942,819],[1985,778],[2013,811],[2042,786],[2084,750],[2140,695],
+ [2182,722],[2263,626],[2317,648],[2356,600],[2414,663],[2472,652],
+ [2505,722],[2568,761],[2626,829]];
 const shelfBed=[[1076,900],[1140,922],[1192,896],[1250,926],[1290,902],
  [1332,947],[1386,918],[1450,993],[1515,1014],[1600,996],[1678,963],
- [1714,918],[1772,964],[1870,915],[1900,854]];
+ [1714,918],[1772,964],[1870,915],[1911,887],[1963,916],[2007,889],[2061,924],
+ [2112,961],[2163,936],[2214,967],[2263,1008],[2293,996],[2332,958],
+ [2353,938],[2391,963],[2433,1004],[2470,969],[2504,928],[2555,956],[2626,853]];
 const basinFloor=x=>along(shelfBed,x)+ridges(x,291)*.95;
 const basinRoof=x=>along(vault,x)+ridges(x,301)+12*vn(x/8,266)**5;
 function shape(x,d){
@@ -57,7 +62,7 @@ function shape(x,d){
   const shaft=Math.max(left-x,x-right,d-floorDepth(x));
   if(x<500)return shaft;
   const basin=x<1076?Infinity:Math.max(1076-x,
-    x-1882+((d-823)/14)**2+ridges(d,94),basinRoof(x)-d,d-basinFloor(x));
+    x-2602+((d-841)/14)**2+ridges(d,94),basinRoof(x)-d,d-basinFloor(x));
   if(x>=1180||d<665)return Math.min(shaft,basin);
   const end=1158-((d-852)/15)**2+ridges(d,62);
   const hall=Math.max(545-x,x-end,roof(x)-d,d-floorAt(x));
@@ -83,7 +88,8 @@ function solid(x,y){
   const row=Math.floor(-y/ROW);
   return x<L[row]||x>R[row];
 }
-const inBasin=p=>p.x>=1248 && -p.y>=DEEP;
+const inBasin=p=>p.x>=1248 && p.x<1940 && -p.y>=DEEP;
+const inVents=p=>p.x>=1940 && -p.y>=DEEP;
 const inCave=p=>p.x>=caveX && p.x<1248 && -p.y>=DEEP;
 // Dimensions are in cells of the full mask. Shifts are always integral.
 function flowWindow(x,y,full=false){
@@ -157,5 +163,5 @@ function step(s, inp) {
     f.x += f.vx; f.y += f.vy; f.d += f.vd; if (f.y > -8) { f.y = -8; f.vy = -Math.abs(f.vy); }
     f.ph += 0.2 + sp * 0.35; }
 }
-G.DiveSim = { create, step, fieldUV, solid, hitBody, terrain, inCave, inBasin, basinFloor, basinRoof, flowWindow, floorDepth, roof, floorAt, WORLD, DEEP, STEP, FLOW_W, FLOW_H, L, R, ROW, ROWS, SEABED, TOP, ZONES, zoneAt, SCHOOLS, M_PER_UNIT, hash, vn, mulberry };
+G.DiveSim = { create, step, fieldUV, solid, hitBody, terrain, inCave, inBasin, inVents, basinFloor, basinRoof, flowWindow, floorDepth, roof, floorAt, WORLD, DEEP, STEP, FLOW_W, FLOW_H, L, R, ROW, ROWS, SEABED, TOP, ZONES, zoneAt, SCHOOLS, M_PER_UNIT, hash, vn, mulberry };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

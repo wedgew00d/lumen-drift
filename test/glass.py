@@ -109,6 +109,9 @@ with sync_playwright() as pw:
         assert p.inner_text('#zone')=='星鯨の大空洞'
         tap('#jump')
         p.evaluate('__game.step(1)')
+        assert p.inner_text('#zone')=='黒煙の庭'
+        tap('#jump')
+        p.evaluate('__game.step(1)')
         assert not p.is_visible('#watch')
         if touch and w==390:
             # Check the same WebGL context after rotating a portrait phone.

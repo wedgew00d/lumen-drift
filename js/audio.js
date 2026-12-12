@@ -26,6 +26,12 @@ function event(e) { if (!c) return;
     blip(369,294,1.13,.012,.065);
     blip(588,392,.92,.007,.21);
   }
+  else if (e.t === 'vent') {
+    // The pressure pulse reaches the listener before the higher bubbles.
+    blip(112,48,1.3,.042);
+    blip(166,79,.93,.019,.09);
+    for(let i=0;i<6;i++)blip(245+19*i,532+i*37,.22,.009,.17+i*.073);
+  }
   else if (e.t === 'whale') {
     // Gentle onset and a falling fifth, routed through the saved master gain.
     for(const [hz,gain,delay] of [[98,.063,0],[196,.037,.07],[294,.016,.15],[399,.006,.44],[147,.017,.75]]){

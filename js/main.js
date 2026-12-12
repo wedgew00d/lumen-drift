@@ -2,7 +2,7 @@
 // 1コマの流れ：影（ライトの1灯）→ 舞台（低解像度＋奥行き。粒と泡も一緒）→ もやと光（別の絵）→ にじみ・ぼかし → 画面の解像度で合成（ここで水のゆらぎを掛ける）。
 (function () {
 'use strict';
-const VERSION = 'v0.9.0';
+const VERSION = 'v0.10.0';
 const Z = DiveSim, AU = window.DiveAudio;
 const $ = id => document.getElementById(id), clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const frame = $('frame'), canvas = $('c');
@@ -11,9 +11,9 @@ const A = Diver.mkActor(); Diver.step(A, sim.p);
 
 // 演出の入切（保存しない）
 let paused=false, redraw=true;
-const FX = {old:false,prior:false,garden:true,wake:true,whale:true,strata:true,bio:true,glass:true,optics:true,diffuseBell:true,drift:true,rift:true,crest:true,swell:true,art:true,scatter:true,absorb:true,refract:true,film:true,fine:!matchMedia('(pointer:coarse)').matches, flow:true, on: true, shadow: true, rim: true, atmo: true, caus: true, snow: true, wob: true, bloom: true, dof: true, grade: true, hud: true, ok: true };
+const FX = {old:false,prior:false,vents:true,garden:true,wake:true,whale:true,strata:true,bio:true,glass:true,optics:true,diffuseBell:true,drift:true,rift:true,crest:true,swell:true,art:true,scatter:true,absorb:true,refract:true,film:true,fine:!matchMedia('(pointer:coarse)').matches, flow:true, on: true, shadow: true, rim: true, atmo: true, caus: true, snow: true, wob: true, bloom: true, dof: true, grade: true, hud: true, ok: true };
 const FXKEYS = [['on', '演出ぜんぶ'],
-  ['garden','海底の水流反応（U）'],['whale','星鯨（K）'],['wake','尾びれの水流と航跡（Y）'],['strata','岩の地層・砂・接地陰影（N）'],['bio','生物の動的照明（I）'],['glass','巨大クラゲの立体化（J）'],['optics','傘の屈折と透過（T）'],['diffuseBell','傘の内部散乱'],['drift','触手の流体追従'],
+  ['vents','黒煙と熱の屈折（X）'],['garden','海底の水流反応（U）'],['whale','星鯨（K）'],['wake','尾びれの水流と航跡（Y）'],['strata','岩の地層・砂・接地陰影（N）'],['bio','生物の動的照明（I）'],['glass','巨大クラゲの立体化（J）'],['optics','傘の屈折と透過（T）'],['diffuseBell','傘の内部散乱'],['drift','触手の流体追従'],
    ['swell','波の立体化・鏡像'],['rift','薄明層の裂け目'],['crest','波頭の透過光・気泡'],['art','深海の光彩'], ['scatter','体積散乱・ライトの影'], ['fine','散乱の高精度化（12 → 28）'],
   ['absorb','水中の色吸収'],['refract','水流と光波の屈折'],['film','トーンマップと自動露出'],['flow','発光流体・遊泳粒子'], ['atmo', '光の筋・もや・光の輪'], ['caus', 'コースティクス（光の網）'], ['snow', 'マリンスノー・泡'], ['wob', '水のゆらぎ'], ['shadow','影（灯・クラゲ）'], ['rim', 'キャラの縁の光'],
   ['bloom', 'ブルーム'], ['dof', '被写界深度（遠景をぼかす）'], ['grade', '色調整・ビネット・粒'], ];
@@ -63,6 +63,7 @@ const current=HALF?spawnCurrent(THREE,renderer,Z,scene,flowRect,fullFlow):null;
 const wake=current?createWake(THREE,S,Z,flowRect,pmat,pass):null;
 const garden=S.garden=createGarden(THREE,S,Z,flowRect,pmat,pass,!!current);
 const whale=createWhale(THREE,S,Z,wake);
+const vents=createVents(THREE,S,Z,flowRect);
 const bells=medusae(THREE,scene,flowRect);
 const glassOn=()=>on('glass')&&!FX.old&&!FX.prior;
 const riftOn=()=>on('rift')&&!FX.old&&!FX.prior;
@@ -76,6 +77,7 @@ const mFinal = pmat(`varying vec2 v;
 ${Z.fieldUV}
 uniform vec2 base,beacon,ring;
 uniform bool newWater,art,showBell;
+${vents.optics}
 uniform sampler2D jelly,bellMap;
 uniform bool through;
 uniform vec4 effects;
@@ -113,6 +115,10 @@ uniform vec3 answer;
       bend+=2.6*(world-ring)/max(1.,r)*exp(-abs(r-125.*age)*.12)*max(0.,1.-age*.56);
       vec2 more=bend*smoothstep(3.,40.,distAt(uv0))/uLow;
       if(distAt(uv0+off+more)>3.)off+=more;
+    }
+    if(hotWater && effects.z>.5 && newWater && distAt(uv0)>6.){
+      vec2 shift=heatShift(world,base,uT,tNoise)*zoom/uLow;
+      if(distAt(uv0+off+shift)>6.)off+=shift;
     }
     vec2 jellyUV=v+off*.18;
     float path=0.;
@@ -225,7 +231,7 @@ uniform vec3 answer;
     gl_FragColor = vec4(c, 1.0);
   }`, { base:{value:new THREE.Vector2()},beacon:{value:new THREE.Vector2()},ring:{value:center},zoom:{value:1},answer:{value:new THREE.Vector3(0,0,-10)},age:{value:10},ink:{value:null},velocity:{value:null},fluid:{value:0},tScene: { value: null }, tBlur: { value: null }, tAtmo: { value: null }, tB1: { value: null }, tB2: { value: null }, tDepth: { value: null }, tNoise: U.tNoise,
   uLow: { value: new THREE.Vector2() }, uSeed: { value: new THREE.Vector2() }, uOn: { value: new THREE.Vector4(1, 1, 1, 1) }, uNear: { value: NEAR }, uFar: { value: FAR }, uPlay: { value: CAMD }, uWob: { value: 1 }, uT: { value: 0 }, uVig: { value: 0.4 } });
-Object.assign(mFinal.uniforms,water.uniforms,{bellMap:{value:null},through:{value:false},jelly:mBright.uniforms.jelly,showBell:mBright.uniforms.showBell,art:{value:true}});
+Object.assign(mFinal.uniforms,water.uniforms,vents.lens,{bellMap:{value:null},through:{value:false},jelly:mBright.uniforms.jelly,showBell:mBright.uniforms.showBell,art:{value:true}});
 function pass(mat, target) { quad.material = mat; renderer.setRenderTarget(target); renderer.render(quadScene, quadCam); }
 function blur(src, tmp, dst, r) { mBlur.uniforms.t.value = src.texture; mBlur.uniforms.d.value.set(r / src.width, 0); pass(mBlur, tmp); mBlur.uniforms.t.value = tmp.texture; mBlur.uniforms.d.value.set(0, r / tmp.height); pass(mBlur, dst); }
 
@@ -284,6 +290,7 @@ function camClamp() { const lo = Math.min(330, W / 2 - 90), hi = Math.max(330, S
 // when the player looks toward it. Return to normal framing on departure.
 function trackX(p){
   const target=p.x+p.face*W*.05+p.vx*12;
+  if(Z.inVents(p))return target+54*clamp(1-Math.abs(p.x-2222)/110,0,1);
   if(Z.inBasin(p))return target+Math.min(84,Math.max(76,W*.27))*clamp(1-Math.abs(p.x-1450)/105,0,1);
   if(Z.inCave(p))return target+Math.max(0,50-W*.11)*clamp(1-Math.abs(p.x-901)/54,0,1);
   if(p.face<0||W>=282)return target;
@@ -313,6 +320,7 @@ function tick() {
       AU?.event({t:'answer'});
     }
   }
+  vents.tick(tSec,Z.inVents(sim.p)&&on("vents"),AU);
   const inp = readInput();
   if(Math.hypot(inp.ax||0,inp.ay||0)>.1 || inp.up||inp.down||inp.left||inp.right)watching=bottomView=false;
   Z.step(sim, inp);visitBasin();
@@ -328,11 +336,11 @@ const col = new THREE.Color();
 function update() {
   const o = Diver.render(A, sim.p), p = sim.p; F.setHero(o); F.setBubbles(sim.bubbles); F.setFish(sim.fish); S.update(tSec);
   const fov=focus*focus*(3-2*focus);
-  const grotto=Z.inCave(p);
+  const grotto=Z.inCave(p), hot=Z.inVents(p);
   const framing=grotto?Math.min(H/170,W/172,1.58):Math.min(H/130,W/165);
   const wide=1+clamp((p.x-1260)/160,0,1)*(clamp(W/389,.47,1)-1);
   const low=bottomFocus*bottomFocus*(3-2*bottomFocus);
-  const mag=wide+fov*((encounter?clamp(W/394,.43,1.14):clamp(framing,1,2.2))-wide)
+  const mag=wide+fov*((hot?Math.min(H/154,W/189,1.92):encounter?clamp(W/394,.43,1.14):clamp(framing,1,2.2))-wide)
     +low*(Math.min(W/250,H/144,1.82)-wide);
   if(mag!==zoom)lens(mag);
   // Keep a nearby diver inside the composition in landscape.
@@ -340,9 +348,9 @@ function update() {
   const bias=clamp((span-91)/17,0,1)*clamp((span+46-Math.abs(p.x-aim))/38,0,1);
   const composed=grotto?Math.max(952,Math.min(aim,p.x+span-24)):aim+bias*clamp(clamp(aim,p.x-span+29,p.x+span-29)-aim,-32,32);
   const orbit=(tSec-arrived)*.116-.32;
-  const focusX=encounter?1540-153*Math.sin(orbit)+20*Math.cos(orbit):composed;
+  const focusX=hot?2301:encounter?1540-153*Math.sin(orbit)+20*Math.cos(orbit):composed;
   const cx=Math.round(cam.x)*(1-fov-low)+focusX*fov+1618*low;
-  const cy=Math.round(cam.y)*(1-fov-low)-886*low+(encounter?-800:grotto?-860:-841+4*Math.sin(tSec*.65))*fov;
+  const cy=Math.round(cam.y)*(1-fov-low)-886*low+(hot?-881:encounter?-800:grotto?-860:-841+4*Math.sin(tSec*.65))*fov;
   // 深さで決まるもの：水の色、霧、太陽と環境光（深いほど暗く、青く）
   const w = S.water(cam.y), f = w.fog;
   scene.fog.color.setRGB(f[0], f[1], f[2]); scene.fog.density = w.dens; SU.uFogC.value.set(f[0], f[1], f[2]); SU.uFogD.value = w.dens; U.uAmbW.value.set(f[0], f[1], f[2]);
@@ -380,7 +388,9 @@ function draw() {
   cave.update(tSec,center,tSec-pulseAt,H,on('bio'),W/zoom);
   const jets=whale.update(tSec-arrived,call,H,W/zoom,on('whale'),on('bio'));
   const emit=on('wake')&&enabled?jets:null;
-  if(current)current.tick(tSec,sim.p,j,enabled,emit);
+  const jetsHot=vents.update(tSec,H,W/zoom,on('vents'),on('bio'));
+  if(current)current.tick(tSec,sim.p,j,enabled,emit,jetsHot);
+  vents.flow(enabled?current.flow.vel:null);
   if(wake)wake.update(tSec,tSec-arrived,H,current,emit,whale.song);
   garden.update(tSec,tSec-arrived,H,W/zoom,current,enabled&&on('garden'));
   uf.art.value=on('art')&&!FX.old&&!FX.prior;
@@ -399,7 +409,7 @@ function draw() {
     button.setAttribute('aria-pressed',String(watching));
   }
   $('depth').textContent=(-sim.p.y*.25).toFixed(1)+' m';
-  $('zone').textContent=encounter?'星鯨の大空洞':Z.inCave(sim.p)?'星灯洞':['有光層','薄明層','無光層'][zoneWas];
+  $('zone').textContent=Z.inVents(sim.p)?'黒煙の庭':encounter?'星鯨の大空洞':Z.inCave(sim.p)?'星灯洞':['有光層','薄明層','無光層'][zoneWas];
   $('flow').textContent=!current?'流体 非対応':enabled?'流体 ON':'流体 OFF';
   const sh = on('shadow'); if (sh !== shadowState) { shadowState = sh; S.lamp.l.castShadow = sh; }
   S.rockPillars.visible=FX.on&&!FX.old&&!FX.prior;
@@ -468,6 +478,7 @@ addEventListener('keydown', e => {
   if (!started) { if (window.__ready && (e.code === 'Enter' || e.code === 'Space')) start(); return; }
   wakeAudio();
   if(e.code==='KeyL'){$('perf').click();return;}
+  if(e.code==='KeyX'){FX.vents=!FX.vents;fxUI();return;}
   if(e.code==='KeyO'){lookDown();return;}
   if(e.code==='KeyU'&&current){FX.garden=!FX.garden;fxUI();return;}
   if(e.code==='Escape'&&bottomView){lookDown();return;}
@@ -484,7 +495,7 @@ addEventListener('keydown', e => {
   if(e.code==='KeyR'){hold();return;}
   if (e.code === 'KeyP') { FX.on = !FX.on; fxUI(); return; }
   if (e.code === 'KeyM' && AU) { mute(); return; }
-  if (e.code === 'Digit1' || e.code === 'Digit2' || e.code === 'Digit3' || e.code === 'Digit4' || e.code === 'Digit5') { warp(+e.code.slice(5) - 1); return; }
+  if (e.code === 'Digit1' || e.code === 'Digit2' || e.code === 'Digit3' || e.code === 'Digit4' || e.code === 'Digit5' || e.code === 'Digit6') { warp(+e.code.slice(5) - 1); return; }
   if (paused && act) hold();
   if (!act) return; held[act] = true; if (act in latch) latch[act] = 2; });
 addEventListener('keyup', e => {
@@ -541,14 +552,14 @@ function readInput() {
 }
 
 // ---- UI（ドットにしない） ----
-const WARP = [[300, -48, '浅瀬'], [201, -380, '中層'], [310, -873, '深部'], [901, -861, '星灯洞'],[1450,-854,'大空洞']];
+const WARP = [[300, -48, '浅瀬'], [201, -380, '中層'], [310, -873, '深部'], [901, -861, '星灯洞'],[1450,-854,'大空洞'],[2222,-854,'熱水域']];
 function warp(i) {
   watching=false;bottomView=false;bottomFocus=focus=0;contact=null;coralAt=Infinity;call=null;
   if(paused)hold();
   const q=WARP[i],p=sim.p;
   p.x=q[0];p.y=q[1];p.vx=p.vy=0;p.face=1;
-  encounter=false;arrived=tSec;visitBasin();wake?.reset();garden.reset();
-  cam.x=i===4?trackX(p):W<282&&i===2?trackX(p):i===3?p.x+Math.max(0,50-W*.11):p.x;
+  encounter=false;arrived=tSec;visitBasin();wake?.reset();garden.reset();vents.reset();
+  cam.x=(i===4||i===5)?trackX(p):W<282&&i===2?trackX(p):i===3?p.x+Math.max(0,50-W*.11):p.x;
   cam.y=p.y+(encounter?42:0);camClamp();A.pony.init=false;
   zoneWas=Z.zoneAt(p.y);hud.setZone(zoneWas);
 }
@@ -558,7 +569,7 @@ $('compare').onclick=compare;
 $('hold').onclick=hold;
 function fxUI() {
   redraw=true;
-  $('compare').textContent=FX.old?'0.1.0':FX.prior?'旧 0.2.0':'新 0.9.0';
+  $('compare').textContent=FX.old?'0.1.0':FX.prior?'旧 0.2.0':'新 0.10.0';
   $('compare').classList.toggle('old',FX.old||FX.prior);
  const box = $('fxList'); box.innerHTML = '';
   const stats=document.createElement('div');stats.id='stats';stats.className='shint';box.appendChild(stats);info();
@@ -628,7 +639,7 @@ function measureRate(now){
 }
 document.addEventListener('visibilitychange',resetRate);
 
-window.__game = {garden,wake,get song(){return call&&{...call}},whale, get flowRegion(){return current?.flow.region;}, get observation(){return {watching,zoom,focus,bottomView,bottomFocus}},get echo(){return contact&&{...contact}}, get sim() { return sim; }, get started() { return started; }, get boostLock() { return boostLock; }, get hero() { return A; }, hud, FX, draw, see(v) { SEE = v; }, seeNow() { return SEE; }, fxUI, S, F, cam, warp, get view() { return [W, H, FS]; },
+window.__game = {vents,garden,wake,get song(){return call&&{...call}},whale, get flowRegion(){return current?.flow.region;}, get observation(){return {watching,zoom,focus,bottomView,bottomFocus}},get echo(){return contact&&{...contact}}, get sim() { return sim; }, get started() { return started; }, get boostLock() { return boostLock; }, get hero() { return A; }, hud, FX, draw, see(v) { SEE = v; }, seeNow() { return SEE; }, fxUI, S, F, cam, warp, get view() { return [W, H, FS]; },
   step(n) { for (let i = 0; i < (n || 1); i++) tick(); update(); draw(); hud.draw(); }, fast(n) { for (let i = 0; i < (n || 1); i++) { tick(); update(); } draw(); hud.draw(); },
   pad(btns, axes) { fakePad = btns ? { axes: axes || [0, 0], buttons: Array.from({ length: 16 }, (_, i) => ({ pressed: btns.includes(i) })) } : null; }, input(k) { ext = k; },
   place(x, y) { sim.p.x = x; sim.p.y = y; visitBasin();sim.p.vx = sim.p.vy = 0; cam.x = x; cam.y = y; camClamp(); A.pony.init = false; zoneWas = Z.zoneAt(y); hud.setZone(zoneWas, true); }, layout };
@@ -647,6 +658,8 @@ addEventListener('resize', layout); if (window.visualViewport) visualViewport.ad
 if (window.ResizeObserver) new ResizeObserver(() => layout()).observe(frame);
 function pulse(x=bottomView?1618:sim.p.x,y=bottomView?-886:sim.p.y){
  if(paused)hold();
+ if(watching&&Z.inVents(sim.p)&&Math.abs(x-2301)>90){x=2274;y=-864;}
+ if(Z.inVents(sim.p)&&on("vents"))vents.pulse(tSec,x,y);
  if(encounter&&on("whale"))call=whale.contact(x,y,tSec-arrived,camera.position.x,camera.position.y);
  const reach=Math.hypot(x-984,y+889)/125;
  coralAt=Z.inCave(sim.p)&&reach<1.74?tSec+reach+.08:Infinity;
@@ -656,7 +669,7 @@ function pulse(x=bottomView?1618:sim.p.x,y=bottomView?-886:sim.p.y){
 function toggleFlow(){if(!current)return; FX.flow=!(FX.flow&&FX.on);if(FX.flow){FX.on=true;pulse()}fxUI()}
 $('ping').onclick=()=>{wakeAudio();pulse()};
 $('flow').onclick=toggleFlow;
-$('jump').onclick=()=>warp(encounter?0:Z.inCave(sim.p)?4:zoneWas+1);
+$('jump').onclick=()=>warp(Z.inVents(sim.p)?0:encounter?5:Z.inCave(sim.p)?4:zoneWas+1);
 $('clean').onclick=()=>document.body.classList.toggle('clean');
 addEventListener('keydown',e=>{if(e.repeat)return;if(e.code==='KeyQ')pulse();if(e.code==='KeyG')toggleFlow();if(e.code==='KeyH')$('clean').click()});
 function point(e){const r=canvas.getBoundingClientRect();return [camera.position.x+((e.clientX-r.left)/r.width-.5)*W/zoom,camera.position.y+(.5-(e.clientY-r.top)/r.height)*H/zoom]}
@@ -671,10 +684,10 @@ layout();fxUI();bootKeys();
 if(location.hash==='#twilight')warp(1);
 else if(location.hash==='#deep'){warp(2);pulse(251,-904);}
 else if(location.hash==='#grotto')warp(3);
-else {
+else if(location.hash==='#whale'||location.hash==='#garden'){
   warp(4);
   if(location.hash==='#garden'){bottomView=true;bottomFocus=1;}
-}
+}else warp(5);
 hud.call=null;
 
 window.__ready = true; $('bootMsg').textContent = started ? '' : 'クリック / タップ / Enter / パッドのボタンで開始'; $('bootBtn').hidden = false; if (started) $('boot').classList.add('hide');

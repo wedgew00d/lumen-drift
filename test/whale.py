@@ -14,7 +14,7 @@ with sync_playwright() as pw:
         errors=[]
         p.on('pageerror',lambda e:errors.append(str(e)))
         p.on('console',lambda m:errors.append(m.text) if m.type=='error' else None)
-        p.goto(src.as_uri()+'?manual')
+        p.goto(src.as_uri()+'?manual#whale')
         def save(name):
             if out: p.screenshot(path=str(out/f'{w}-{name}.jpg'),quality=95)
         tap=p.tap if touch else p.click
@@ -82,6 +82,9 @@ with sync_playwright() as pw:
             assert p.inner_text('#zone')=='星灯洞'
             p.keyboard.press('5')
             p.evaluate('__game.fast(6)')
+        tap('#jump')
+        p.evaluate('__game.step(1)')
+        assert p.inner_text('#zone')=='黒煙の庭'
         tap('#jump')
         p.evaluate('__game.step(1)')
         assert p.inner_text('#zone')=='有光層'

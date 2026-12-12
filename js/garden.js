@@ -326,7 +326,7 @@ function createGarden(T,S,Z,flowRect,pmat,pass,supported){
   function reset(){fresh=true;last=null;}
   function update(time,t,h,width,current,enabled){
     const cam=S.SU.uCam.value;
-    root.visible=cam.x+width*.5>1190&&cam.y< -436;
+    root.visible=cam.x+width*.5>1190&&cam.x-width*.5<1870&&cam.y< -436;
     u.clock.value=t;u.height.value=h;
     const dt=last===null?.016:Math.min(.05,time-last);
     last=time;

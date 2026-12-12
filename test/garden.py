@@ -9,7 +9,7 @@ if out: out.mkdir(parents=True,exist_ok=True)
 with sync_playwright() as pw:
     b=pw.chromium.launch(executable_path=os.getenv('CHROME_BIN'),args=['--enable-unsafe-swiftshader'])
     errors=[]
-    def start(w,h,touch=False,fragment=''):
+    def start(w,h,touch=False,fragment='#whale'):
         p=b.new_page(viewport=dict(width=w,height=h),is_mobile=touch,has_touch=touch)
         p.on('pageerror',lambda e: errors.append(str(e)))
         p.on('console',lambda m: errors.append(m.text) if m.type=='error' else None)

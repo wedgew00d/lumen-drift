@@ -42,6 +42,19 @@ function buildTerrain(T,S,Z){
         outgoingLight=(outgoingLight+rimLight)*occlusion;
         outgoingLight+=vec3(.085,.26,.26)*rim*vein*max(0.,grit-.37)*back;
       }else outgoingLight+=rimLight*.65;
+      // The hot seams are restricted to the lower cliff near the chimneys.
+      if(vWp.x>1820. && vWp.y< -852.){
+        float hot=smoothstep(1820.,2100.,vWp.x)*smoothstep(852.,956.,-vWp.y);
+        float band=abs(sin(plane.x*.081+plane.y*.064+grit*4.+grain*.29));
+        float fork=abs(sin(plane.x*.18-plane.y*.161+blocks*7.+grain*.54));
+        float cut=(1.-smoothstep(.012,.17,min(band,fork+.071)))*smoothstep(.29,.69,blocks+.25*grit);
+        float melt=.25+.23*sin(uTime*1.32+plane.x*.032+grit*1.8);
+        vec3 crust=vec3(.033,.018,.039)*(.6+grain)*(.53+stratum);
+        crust+=vec3(1.,.113,.023)*rim*(.26+grit*.33+grain*.17);
+        crust+=vec3(.37,.073,.019)*exp(-band*4.)*(grit+.24);
+        crust+=vec3(1.88,.314,.023)*cut*(.74+melt);
+        outgoingLight=mix(outgoingLight,outgoingLight*.39+crust*back,hot);
+      }
       gl_FragColor=vec4(outgoingLight,diffuseColor.a);`);
   };
   const chunks=[];
