@@ -21,7 +21,12 @@ function start() { if (c) { if (c.state === 'suspended') c.resume(); return; }
 function blip(f0, f1, dur, vol, delay) { if (!c) return; const t = c.currentTime + (delay || 0), o = c.createOscillator(), g = c.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur);
   g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0005, t + dur); o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.02); }
 function event(e) { if (!c) return;
-  if (e.t === 'exhale') for (let i = 0; i < 7; i++) blip(260 + Math.random() * 240, 620 + Math.random() * 500, 0.07 + Math.random() * 0.05, 0.035, i * 0.05 + Math.random() * 0.03);
+  if (e.t === 'answer') {
+    blip(246,196,1.36,.022);
+    blip(369,294,1.13,.012,.065);
+    blip(588,392,.92,.007,.21);
+  }
+  else if (e.t === 'exhale') for (let i = 0; i < 7; i++) blip(260 + Math.random() * 240, 620 + Math.random() * 500, 0.07 + Math.random() * 0.05, 0.035, i * 0.05 + Math.random() * 0.03);
   else if (e.t === 'lamp') { blip(e.on ? 900 : 600, e.on ? 1400 : 380, 0.05, 0.05); blip(180, 120, 0.04, 0.06); }
   else if (e.t === 'boost') blip(e.on ? 300 : 460, e.on ? 620 : 240, 0.09, 0.05);
   else if (e.t === 'zone') { blip(520, 520, 0.18, 0.04); blip(780, 780, 0.3, 0.035, 0.12); } }

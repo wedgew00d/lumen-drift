@@ -54,7 +54,7 @@ function build(THREE) {
 
   // ---- 素材。標準の素材に、水中の差しこみを入れる：コースティクス（水面のゆらぎが作る光の網）、段の上面の堆積物、海藻のゆれ ----
   function hook(m, v) {
-    m.customProgramCacheKey = () => 'uw' + (v.top ? 1 : 0) + (v.sway || 0);
+    m.customProgramCacheKey = () => 'uw' + (v.top ? 1 : 0) + (v.sway || 0) + (v.rim?'rim':'');
     m.onBeforeCompile = sh => {
       sh.uniforms.tNoise = SU.tNoise; sh.uniforms.uTime = SU.uTime; sh.uniforms.uSun = SU.uSun; sh.uniforms.uCaus = SU.uCaus;
       sh.vertexShader = 'varying vec3 vWp; uniform float uTime;\n' + sh.vertexShader
@@ -68,6 +68,21 @@ function build(THREE) {
             float c1 = texture2D(tNoise, cq / 150.0 + vec2(uTime * 0.021, uTime * 0.013)).r, c2 = texture2D(tNoise, cq / 97.0 + vec2(0.37 - uTime * 0.017, 0.11 + uTime * 0.019)).r;
             float ca = pow(clamp(1.0 - abs(c1 - c2) * 7.0, 0.0, 1.0), 3.0);
             outgoingLight += diffuseColor.rgb * uSun * ca * cz * (0.14 + 0.86 * max(normal.y, 0.0)) * 1.25; }
+          ${v.rim?`
+            float crag=texture2D(tNoise,vWp.xy*.018).r;
+            float seam=fract(vWp.y/12.);
+            float ledge=smoothstep(.79,1.,seam)*(.3+crag);
+            float gap=abs(vWp.x-220.);
+            float fall=exp(-abs(vWp.y+360.)*.012-max(gap-80.,0.)*.024);
+            outgoingLight*=.55+.48*crag+.32*seam;
+            // Indirect light from the amber and violet fans on the near ledges.
+            vec2 a=(vWp.xy-vec2(123.,-417.))*vec2(.025,.042);
+            vec2 b=(vWp.xy-vec2(327.,-414.))*vec2(.026,.015);
+            outgoingLight+=(vec3(.43,.086,.028)*exp(-dot(a,a))+
+              vec3(.18,.032,.31)*exp(-dot(b,b)))*(.22+crag)*smoothstep(-5.,25.,vWp.z);
+            outgoingLight+=vec3(.018,.25,.37)*fall*(.05+ledge*.28+
+              max(0.,normal.y)*.34+abs(normal.x)*.66)*(.3+.8*crag);
+          `:''}
           gl_FragColor = vec4( outgoingLight, diffuseColor.a );`);
     };
   }
@@ -95,12 +110,14 @@ function build(THREE) {
     const m = new THREE.Mesh(g, mat); m.frustumCulled = false; return add(m, o); }
   // 立てた板（海藻、珊瑚、光る草）も、素材ごとに1つの形にまとめる。足もとを (x, y) に置く
   const quads = new Map();
-  function sprite(mat, x, y, D, flip, segs) { const t = mat.map.userData, w = t.w, h = t.h; let q = quads.get(mat); if (!q) quads.set(mat, q = { pos: [], uv: [] }); segs = segs || 1;
+  let backPlants=false;
+  const oldPlants=new Map();
+  function sprite(mat, x, y, D, flip, segs) { const t = mat.map.userData, w = t.w, h = t.h; const batch=backPlants?oldPlants:quads;let q = batch.get(mat); if (!q) batch.set(mat, q = { pos: [], uv: [] }); segs = segs || 1;
     for (let i = 0; i < segs; i++) { const v0 = i / segs, v1 = (i + 1) / segs, y0 = y + h * v0, y1 = y + h * v1, x0 = x - w / 2, x1 = x + w / 2, u0 = flip ? 1 : 0, u1 = flip ? 0 : 1;
       q.pos.push(x0, y0, -D, x1, y0, -D, x1, y1, -D, x0, y0, -D, x1, y1, -D, x0, y1, -D); q.uv.push(u0, v0, u1, v0, u1, v1, u0, v0, u1, v1, u0, v1); } }
-  function flushSprites() { for (const [mat, q] of quads) { const g = new THREE.BufferGeometry(), n = new Float32Array(q.pos.length); for (let i = 2; i < n.length; i += 3) n[i] = 1;
+  function flushSprites(batch=quads) { for (const [mat, q] of batch) { const g = new THREE.BufferGeometry(), n = new Float32Array(q.pos.length); for (let i = 2; i < n.length; i += 3) n[i] = 1;
       g.setAttribute('position', new THREE.Float32BufferAttribute(q.pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(q.uv, 2));
-      const m = new THREE.Mesh(g, mat); m.frustumCulled = false; add(m, { recv: true }); } }
+      const m = new THREE.Mesh(g, mat); m.frustumCulled = false; add(m, { recv: true }); if(batch===oldPlants) S.closedPlants.push(m); } }
 
   // ---- 光 ----
   function point(x, y, D, color, power, range) { const l = new THREE.PointLight(color, power, range, 2); l.position.set(x, y, -D); scene.add(l); const e = { l, base: power, kind: 'point' }; S.lights.push(e); return e; }
@@ -126,7 +143,20 @@ function build(THREE) {
   for (const [x, D, h, w] of [[150, 190, 120, 46], [250, 330, 160, 60], [430, 260, 96, 52], [520, 480, 170, 70], [40, 420, 150, 64], [330, 560, 130, 80], [610, 180, 70, 40]]) pillar(0, x, -204, D, h, w);
   for (const [x, D, h, w] of [[150, 120, 90, 34], [470, 150, 130, 40], [250, 176, 60, 30], [560, 90, 70, 30], [80, 60, 50, 26], [236, 52, 118, 34], [440, 44, 76, 30], [520, 26, 44, 24], [120, 30, 150, 30], [384, 110, 190, 44]]) pillar(2, x, SEABED, D, h, w);
   const rockOpt = { roughness: 0.88 }, mRock = [std(tRock, Object.assign({ color: 0xfff2dc }, rockOpt), { top: 1 }), std(tRock, Object.assign({ color: 0xb4c0cc }, rockOpt), { top: 1 }), std(tRock, Object.assign({ color: 0x8c88a4 }, rockOpt), { top: 1 })];
-  for (let z = 0; z < 3; z++) merge(rows[z], mRock[z], { cast: true });
+  // A second cut of the canyon leaves the physical edges at D=0 intact.
+  for (let z=0;z<3;z++) {
+    const mesh=merge(rows[z],mRock[z],{cast:true});
+    if(z===1) S.closedRift=mesh;
+  }
+  const mouth=[];
+  for(const box of rows[1]){
+    const [left,right,y]=box;
+    if(y>=-240 || y<-516) mouth.push([...box.slice(0,5),115]);
+    else if(left===-360 || right===1020) mouth.push([...box.slice(0,5),42]);
+  }
+  const canyon=std(tRock,{color:0x96bbd8,roughness:.91},{top:1,rim:true});
+  S.openRift=merge(mouth,canyon,{cast:true});
+  S.openRift.visible=false;
   // 砂：棚の上、縦穴の口の奥、海底
   const mSand = std(tSand, { roughness: 0.92 });
   floor(R[17], 1020, Dfr(17), 720, -203.7, mSand); floor(-360, R[17], Bk(17), 720, -203.7, mSand); floor(-360, 1020, -170, 300, SEABED + 0.3, std(tSand, { roughness: 0.92, color: 0xb8b4c8 }));
@@ -174,15 +204,18 @@ function build(THREE) {
       else if (q < 0.8) sprite(pick(mWeedDark), x, y - 1, D, fl, 4); } }
   // 壁の段（下の段が上の段より張り出している所）の上に植える
   for (let r = 1; r < ROWS; r++) { const y = -r * ROW, z = zoneOf(r);
+    backPlants=r>=36&&r<=47;
     if (L[r] - L[r - 1] >= 8) { const n = Math.min(4, 1 + ((L[r] - L[r - 1]) / 16 | 0)); for (let i = 0; i < n; i++) plant(z, L[r - 1] + 4 + rnd() * (L[r] - L[r - 1] - 8), y, rnd() < 0.3 ? -6 - rnd() * 12 : 6 + rnd() * 34); }
     if (R[r - 1] - R[r] >= 8 && r !== 17) { const n = Math.min(4, 1 + ((R[r - 1] - R[r]) / 16 | 0)); for (let i = 0; i < n; i++) plant(z, R[r] + 4 + rnd() * (R[r - 1] - R[r] - 8), y, rnd() < 0.3 ? -6 - rnd() * 12 : 6 + rnd() * 34); }
+    backPlants=r>=20&&r<=47;
     const b0 = Bk(r - 1), b1 = Bk(r); if (b0 !== null && b1 !== null && b0 - b1 >= 10) for (let i = 0; i < 2; i++) plant(z, L[r] + 10 + rnd() * (R[r] - L[r] - 20), y, b1 + 3 + rnd() * (b0 - b1 - 5));
+    backPlants=false;
     if (z === 2 && b1 !== null && rnd() < 0.4) sprite(pick(mLichen), L[r] + 30 + rnd() * (R[r] - L[r] - 60), y - 11, b1 - 0.5, rnd() < 0.5); }
   for (let i = 0; i < 34; i++) plant(0, R[17] + 12 + rnd() * (R[16] - R[17] - 20), -203.7, i < 6 ? -14 + rnd() * 10 : 8 + rnd() * rnd() * 520);       // 棚の上
   for (let i = 0; i < 26; i++) plant(0, -40 + rnd() * (R[17] + 20), -203.7, Bk(17) + 8 + rnd() * 460);                                                                  // 縦穴の口の奥
   for (let i = 0; i < 30; i++) plant(2, 60 + rnd() * 560, SEABED + 0.3, i < 5 ? -22 + rnd() * 12 : 10 + rnd() * 180);                                                // 海底
   for (const [x, D] of [[112, -74], [128, -80], [548, -86], [566, -78]]) sprite(mKelpFg, x, SEABED, D, x % 3 === 0, 10);                                                             // いちばん手前を横切る、暗い昆布
-  flushSprites();
+  S.closedPlants=[];flushSprites(oldPlants);flushSprites();
   // 海底の石
   { const m = std(tRock, { color: 0x7c7890, roughness: 0.9, flatShading: true }); for (let i = 0; i < 12; i++) { const r = 6 + rnd() * 12, g = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 0), m); g.position.set(70 + rnd() * 540, SEABED + r * 0.3, -(-20 + rnd() * 200)); g.scale.y = 0.6; g.rotation.set(rnd() * 6, rnd() * 6, 0); add(g, { cast: true }); } }
 

@@ -97,3 +97,28 @@ body.touch #frame.band #lab{top:56%;right:6%}
 #level{margin-left:6px;color:#87f6e3}
 #mute{background:#153447;color:#b7efef;border:1px solid #8bdddc55;border-radius:5px;cursor:pointer;padding:6px 12px}
 #volume{grid-column:1/-1;width:100%;margin:0;height:36px;accent-color:#71eede;touch-action:none;cursor:pointer}
+
+/* Keep the viewing window clear on portrait phones. */
+body.touch #frame.band #lab{left:3%;right:auto;gap:4px;top:56%}
+body.touch #frame.band #lab button,body.touch #frame.band #fsBtn,
+body.touch #frame.band #clean,body.touch #frame.band #fxBtn{
+  padding:0 5px;height:clamp(29px,5vh,40px);font-size:11px;letter-spacing:0;box-sizing:border-box
+}
+body.touch #frame.band #lab #compare{width:62px}
+body.touch #frame.band #lab #hold{width:39px}
+body.touch #frame.band #fsBtn{right:3%;width:72px;top:56%;white-space:nowrap;padding:0 1px;font-size:10px}
+body.touch #frame.band #fxBtn{right:calc(3% + 76px);width:60px;top:56%}
+body.touch #frame.band #clean{right:calc(3% + 140px);width:40px;top:56%}
+body.touch #frame.band nav{top:63%}
+body.touch #frame.band #read{top:50%}
+body.touch #frame.band #brand{top:1.8%;font-size:11px}
+body.touch #frame.band #brand small{display:none}
+body.touch #frame.band #fxPanel{top:6%;max-height:48%}
+@media(max-width:310px){body.touch #frame.band #fsBtn{top:49%;right:35%}}
+@media(max-width:360px){
+  body.touch #frame.band .stick{width:98px;height:98px}
+  body.touch #frame.band .stick:not(.active){left:14px;bottom:20px}
+  body.touch #frame.band .stick.active{margin:-50px 0 0 -50px}
+  body.touch #frame.band .boost{width:80px;height:80px;right:12px}
+  body.touch #frame.band .lamp{width:56px;height:56px;right:108px}
+}
