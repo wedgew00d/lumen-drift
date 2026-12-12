@@ -82,3 +82,13 @@ body.touch #bar{display:none}
 #frame.band #fsBtn{top:12%}
 #frame.band #fxPanel{top:18%}
 #frame.band #clean{right:calc(3% + 90px)}
+#lab{position:absolute;right:3%;top:calc(5% + 46px);display:flex;gap:8px}
+#lab button{border-radius:4px;border:1px solid #82dce654;color:#c2f6ff;background:#041523bb;font:12px system-ui;cursor:pointer;padding:8px 12px}
+#lab #compare{color:#87f6e3;border-color:#7fffd799}
+#lab #compare.old{color:#ffcd94;border-color:#eeac77}
+#lab button:hover{background:#194456}
+body.touch #lab{top:calc(5% + 85px)}
+body.touch #frame.band #lab{top:56%;right:6%}
+#fxPanel.show{z-index:8}
+@media(max-height:500px){body.touch #lab{top:5%;right:calc(3% + 186px)}#lab button{padding:6px 8px;font-size:11px}}
+@media(max-width:640px) and (max-height:500px){body.touch #lab{top:17%;right:35%}}

@@ -2,7 +2,7 @@
 // 1コマの流れ：影（ライトの1灯）→ 舞台（低解像度＋奥行き。粒と泡も一緒）→ もやと光（別の絵）→ にじみ・ぼかし → 画面の解像度で合成（ここで水のゆらぎを掛ける）。
 (function () {
 'use strict';
-const VERSION = 'v0.1.0';
+const VERSION = 'v0.2.0';
 const Z = DiveSim, AU = window.DiveAudio;
 const $ = id => document.getElementById(id), clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const frame = $('frame'), canvas = $('c');
@@ -10,8 +10,10 @@ let sim = Z.create();
 const A = Diver.mkActor(); Diver.step(A, sim.p);
 
 // 演出の入切（保存しない）
-const FX = { flow:true, on: true, shadow: true, rim: true, atmo: true, caus: true, snow: true, wob: true, bloom: true, dof: true, grade: true, hud: true, ok: true };
-const FXKEYS = [['on', '演出ぜんぶ'], ['flow','発光流体・遊泳粒子'], ['atmo', '光の筋・もや・光の輪'], ['caus', 'コースティクス（光の網）'], ['snow', 'マリンスノー・泡'], ['wob', '水のゆらぎ'], ['shadow', '影（ライト）'], ['rim', 'キャラの縁の光'],
+let paused=false, redraw=true;
+const FX = {old:false,scatter:true,absorb:true,refract:true,film:true,fine:!matchMedia('(pointer:coarse)').matches, flow:true, on: true, shadow: true, rim: true, atmo: true, caus: true, snow: true, wob: true, bloom: true, dof: true, grade: true, hud: true, ok: true };
+const FXKEYS = [['on', '演出ぜんぶ'], ['scatter','体積散乱・ライトの影'], ['fine','散乱の高精度化（12 → 28）'],
+  ['absorb','水中の色吸収'],['refract','水流と光波の屈折'],['film','トーンマップと自動露出'],['flow','発光流体・遊泳粒子'], ['atmo', '光の筋・もや・光の輪'], ['caus', 'コースティクス（光の網）'], ['snow', 'マリンスノー・泡'], ['wob', '水のゆらぎ'], ['shadow', '影（ライト）'], ['rim', 'キャラの縁の光'],
   ['bloom', 'ブルーム'], ['dof', '被写界深度（遠景をぼかす）'], ['grade', '色調整・ビネット・粒'], ];
 const on = k => FX.on && FX[k];
 let SEE = 2;                       // 主人公の見え方（0=素のまま 〜 4）。night-street と同じつまみ
@@ -45,8 +47,20 @@ const mBright = pmat('varying vec2 v; uniform sampler2D t, ta; uniform float uA;
   { t: { value: null }, ta: { value: null }, uA: { value: 1 } });
 const current=HALF?spawnCurrent(THREE,renderer,Z,scene):null, bells=medusae(THREE,scene);
 let pulseAt=-10, center=new THREE.Vector2(), activeStir=null;
+const water=waterLight(THREE,pmat,mkRT,pass,U.tNoise);
 const mFinal = pmat(`varying vec2 v;
 uniform vec2 base,beacon,ring;
+uniform bool newWater;
+uniform vec4 effects;
+uniform sampler2D fogMap,meter;
+vec3 filmic(vec3 x){
+  x=max(vec3(0.),x);
+  // Luminance shoulder above mid grey, then compress individual peaks.
+  float l=dot(x,vec3(.21,.72,.07));
+  x*=1.16/(1.+.56*l);
+  vec3 hot=max(vec3(0.),x-.57);
+  return min(x,vec3(.57))+.43*(1.-exp(-hot/.43));
+}
 uniform sampler2D ink,velocity;
 uniform float age,fluid;
 
@@ -57,22 +71,59 @@ uniform float age,fluid;
     // 水のゆらぎ：読む位置を、行ごと・列ごとに少しずらす。遊ぶ面はほぼ動かさず、奥ほど大きくゆらす
     float wk = uWob * clamp(distAt(uv0) / 170.0 + 0.1, 0.1, 1.0);
     vec2 off = vec2(sin(uv0.y * uLow.y * 0.21 + uT * 1.7), sin(uv0.x * uLow.x * 0.11 + uT * 1.3) * 0.6) * wk * 1.25 / uLow;
+    vec2 world=base+(v-.5)*uLow;
+    vec2 qf=vec2(world.x/660.,1.+world.y/1044.);
+    float r=length(world-ring);
+    if(newWater && effects.z>.5){
+      vec2 bend=vec2(0.);
+      if(fluid>.5){
+        vec2 h=vec2(.003,.00192);
+        vec2 slope=vec2(texture2D(ink,qf+vec2(h.x,0.)).r-texture2D(ink,qf-vec2(h.x,0.)).r,
+                        texture2D(ink,qf+vec2(0.,h.y)).r-texture2D(ink,qf-vec2(0.,h.y)).r);
+        bend=clamp(.026*texture2D(velocity,qf).xy-2.6*slope,vec2(-3.),vec2(3.));
+      }
+      bend+=2.6*(world-ring)/max(1.,r)*exp(-abs(r-125.*age)*.12)*max(0.,1.-age*.56);
+      vec2 more=bend*smoothstep(3.,40.,distAt(uv0))/uLow;
+      if(distAt(uv0+off+more)>3.)off+=more;
+    }
     vec2 uvs = (floor((uv0 + off) * uLow) + 0.5) / uLow, vv = v + off;
     vec3 c = texture2D(tScene, uvs).rgb;
     float D = distAt(uvs), coc = uOn.z * clamp((D - 110.0) / 480.0, 0.0, 0.92);
     c = mix(c, texture2D(tBlur, vv).rgb, coc);
+    float oc=smoothstep(-5.,5.,D);
+    if(newWater){
+      float deep=smoothstep(140.,670.,-world.y);
+      vec3 atmosphere=texture2D(tAtmo,vv).rgb*uOn.y;
+      vec3 glow=(texture2D(tB1,vv).rgb*.38+texture2D(tB2,vv).rgb*.5)*uOn.x;
+      c+=glow+atmosphere*mix(1.,.54,effects.x);
+      c*=1.+.33*deep*smoothstep(.11,.72,max(c.r,max(c.g,c.b)));
+      if(effects.y>.5){
+        float path=clamp((D+42.)/380.,0.,1.6);
+        vec3 ext=vec3(.98,.36,.19)*path*(.75+.4*deep);
+        vec3 trans=exp(-ext);
+        // Translucent emissive surfaces do not write depth. Keep them out of the far fog.
+        trans=mix(trans,vec3(1.),.87*smoothstep(.24,1.1,max(c.r,max(c.g,c.b))));
+        c=c*trans+(1.-trans)*mix(vec3(.012,.18,.34),vec3(.005,.051,.13),deep);
+      }
+      if(effects.x>.5){
+        vec2 d=.57/uLow;
+        vec3 mist=texture2D(fogMap,v).rgb*.4;
+        mist+=.15*(texture2D(fogMap,v+d).rgb+texture2D(fogMap,v-d).rgb+
+                   texture2D(fogMap,v+vec2(-d.x,d.y)).rgb+texture2D(fogMap,v+vec2(d.x,-d.y)).rgb);
+        c+=mist*mix(.34,1.,oc);
+      }
+    }else{
     c += texture2D(tAtmo, vv).rgb * uOn.y;                        // もやと光は、なめらかなまま重ねる
     c += (texture2D(tB1, vv).rgb * 0.5 + texture2D(tB2, vv).rgb * 0.75) * uOn.x;
-    vec2 world=base+(v-.5)*uLow;
-    vec2 qf=vec2(world.x/660.,1.+world.y/1044.);
     float deep=smoothstep(150.,750.,-world.y);
     c*=mix(vec3(.62,.73,.82),vec3(.87,1.,1.07),deep);
     vec2 b=world-beacon;
     float light=exp(-dot(b,b)*.00014);
-    float oc=smoothstep(-5.,5.,D);
+
     c+=vec3(.008,.14,.255)*light*deep*oc;
     float shafts=pow(.5+.5*sin((world.x-world.y*.35)*.11+sin(world.x*.018+uT*.4)+uT*.28),3.);
     c+=vec3(.012,.14,.21)*(shafts+.14)*smoothstep(.04,1.,v.y)*deep*oc;
+    }
     if(fluid>.5){
       float a=texture2D(ink,qf).r;
       float sp=length(texture2D(velocity,qf).xy);
@@ -82,9 +133,13 @@ uniform float age,fluid;
       c+=tint*(dens*.48+min(edge,.38)*.64+min(sp*.002,.095))*(.36+.64*oc);
       c+=vec3(1.,.39,.1)*smoothstep(.48,.98,dens)*.5;
     }
-    float r=length(world-ring);
     c+=vec3(.14,.88,1.)*exp(-abs(r-125.*age)*.68)*max(0.,1.-age*.56)*.8;
+    if(newWater && effects.w>.5){
+      float exposure=texture2D(meter,vec2(.5)).r*2.;
+      c=filmic(c*exposure);
+    }else{
     c = max(c, vec3(0.0)); vec3 hi = 0.72 + 0.28 * (1.0 - exp(-(c - 0.72) * 2.6)); c = mix(c, hi, step(0.72, c));
+    }
     if (uOn.w > 0.5) {
       float l = dot(c, vec3(0.3, 0.59, 0.11));
       c = mix(vec3(l), c, 1.12); c = mix(c, c * c * (3.0 - 2.0 * c), 0.4);
@@ -95,13 +150,15 @@ uniform float age,fluid;
     gl_FragColor = vec4(c, 1.0);
   }`, { base:{value:new THREE.Vector2()},beacon:{value:new THREE.Vector2()},ring:{value:center},age:{value:10},ink:{value:null},velocity:{value:null},fluid:{value:0},tScene: { value: null }, tBlur: { value: null }, tAtmo: { value: null }, tB1: { value: null }, tB2: { value: null }, tDepth: { value: null }, tNoise: U.tNoise,
   uLow: { value: new THREE.Vector2() }, uSeed: { value: new THREE.Vector2() }, uOn: { value: new THREE.Vector4(1, 1, 1, 1) }, uNear: { value: NEAR }, uFar: { value: FAR }, uPlay: { value: CAMD }, uWob: { value: 1 }, uT: { value: 0 }, uVig: { value: 0.4 } });
+Object.assign(mFinal.uniforms,water.uniforms);
 function pass(mat, target) { quad.material = mat; renderer.setRenderTarget(target); renderer.render(quadScene, quadCam); }
 function blur(src, tmp, dst, r) { mBlur.uniforms.t.value = src.texture; mBlur.uniforms.d.value.set(r / src.width, 0); pass(mBlur, tmp); mBlur.uniforms.t.value = tmp.texture; mBlur.uniforms.d.value.set(0, r / tmp.height); pass(mBlur, dst); }
 
 function alloc() {
+  redraw=true;
   if (RT) for (const k in RT) { if (RT[k].depthTexture) RT[k].depthTexture.dispose(); RT[k].dispose(); }
   const h2 = [Math.max(2, W >> 1), Math.max(2, H >> 1)], h4 = [Math.max(2, W >> 2), Math.max(2, H >> 2)];
-  RT = { scene: mkRT(W, H, 2), atmo: mkRT(W, H, 0), a: mkRT(W, H, 0), b: mkRT(W, H, 0), b1a: mkRT(h2[0], h2[1], 0), b1b: mkRT(h2[0], h2[1], 0), b2a: mkRT(h4[0], h4[1], 0), b2b: mkRT(h4[0], h4[1], 0) };
+  RT = { mist:mkRT(W,H,0), scene: mkRT(W, H, 2), atmo: mkRT(W, H, 0), a: mkRT(W, H, 0), b: mkRT(W, H, 0), b1a: mkRT(h2[0], h2[1], 0), b1b: mkRT(h2[0], h2[1], 0), b2a: mkRT(h4[0], h4[1], 0), b2b: mkRT(h4[0], h4[1], 0) };
   U.uRes.value.set(W, H); U.tDepth.value = RT.scene.depthTexture;
   // 水平なカメラ。視線の高さは画面のまん中（上下どちらへも泳ぐので、night-street のように下へ寄せない）。遊ぶ面では 1 単位 = 1 画素
   const hor = HOR = Math.round(H * 0.5), k = NEAR / CAMD;
@@ -170,6 +227,8 @@ function update() {
 let shadowState = null;
 function draw() {
   if (!RT) return;
+  SU.uCaus.value=on('caus')?1:0;
+  F.heroU.uRim.value=on('rim')?1:0;
   const enabled=!!current&&on('flow'), uf=mFinal.uniforms;
   const j=bells(tSec,sim.p,enabled?current.flow:null,Math.exp(-(tSec-pulseAt)*2));
   if(current)current.tick(tSec,sim.p,j,enabled);
@@ -193,7 +252,8 @@ function draw() {
   if (on('dof')) { blur(RT.scene, RT.a, RT.b, 1.0); blur(RT.b, RT.a, RT.b, 1.5); }
   // 4. 画面の解像度で合成
   u.tScene.value = RT.scene.texture; u.tBlur.value = RT.b.texture; u.tAtmo.value = RT.atmo.texture; u.tB1.value = RT.b1a.texture; u.tB2.value = RT.b2a.texture; u.tDepth.value = RT.scene.depthTexture;
-  u.uOn.value.set(on('bloom') ? 1 : 0, on('atmo') ? 1 : 0, on('dof') ? 1 : 0, on('grade') ? 1 : 0); u.uWob.value = on('wob') ? 1 : 0; u.uT.value = tSec; u.uSeed.value.set(Math.random(), Math.random());
+  u.uOn.value.set(on('bloom') ? 1 : 0, on('atmo') ? 1 : 0, on('dof') ? 1 : 0, on('grade') ? 1 : 0); u.uWob.value = on('wob') ? 1 : 0; u.uT.value = tSec; if(!paused)u.uSeed.value.set(Math.random(), Math.random());
+  water.render(RT,camera,S.lamp.l,lampI,tSec,j,enabled?current.flow:null,FX,u);
   pass(mFinal, null);
   renderer.shadowMap.autoUpdate = true;
 }
@@ -207,9 +267,12 @@ function wake() { if (AU) try { AU.start(); } catch (_) { } }
 addEventListener('keydown', e => { const act = KEYMAP[e.code]; if (act) e.preventDefault(); if (e.repeat) return;
   if (!started) { if (window.__ready && (e.code === 'Enter' || e.code === 'Space')) start(); return; }
   wake();
+  if(e.code==='KeyB'){compare();return;}
+  if(e.code==='KeyR'){hold();return;}
   if (e.code === 'KeyP') { FX.on = !FX.on; fxUI(); return; }
   if (e.code === 'KeyM' && AU) { AU.toggle(); return; }
   if (e.code === 'Digit1' || e.code === 'Digit2' || e.code === 'Digit3') { warp(+e.code.slice(5) - 1); return; }
+  if (paused && act) hold();
   if (!act) return; held[act] = true; if (act in latch) latch[act] = 2; });
 addEventListener('keyup', e => { const act = KEYMAP[e.code]; if (act) held[act] = false; });
 const stickEl = $('stick'), knob = $('stickKnob'), stick = { id: null, ox: 0, oy: 0, ax: 0, ay: 0 }, pointers = new Map();
@@ -230,6 +293,7 @@ frame.addEventListener('pointerdown', e => {
   wake();
   if (e.target.closest('button,#fxPanel')) return;
   if (e.pointerType !== 'touch') return;
+  if(paused)hold();
   e.preventDefault();
   if (stick.id === null && e.clientX < frame.clientWidth * 0.5 && !buttonAt(e.clientX, e.clientY)) { stickStart(e); return; }
   const b = buttonAt(e.clientX, e.clientY); pointers.set(e.pointerId, b ? b.act : null); if (b && b.act in latch) latch[b.act] = 2; });
@@ -264,14 +328,23 @@ function readInput() {
 
 // ---- UI（ドットにしない） ----
 const WARP = [[300, -48, '浅瀬'], [201, -380, '中層'], [310, -873, '深部']];
-function warp(i) { const q = WARP[i]; sim.p.x = q[0]; sim.p.y = q[1]; sim.p.vx = sim.p.vy = 0; cam.x = q[0]; cam.y = q[1]; camClamp(); A.pony.init = false; zoneWas = Z.zoneAt(q[1]); hud.setZone(zoneWas); }
-function fxUI() { const box = $('fxList'); box.innerHTML = '';
+function warp(i) { if(paused)hold(); const q = WARP[i]; sim.p.x = q[0]; sim.p.y = q[1]; sim.p.vx = sim.p.vy = 0; cam.x = q[0]; cam.y = q[1]; camClamp(); A.pony.init = false; zoneWas = Z.zoneAt(q[1]); hud.setZone(zoneWas); }
+function compare(){FX.on=true;FX.old=!FX.old;fxUI()}
+function hold(){paused=!paused;redraw=true;info();fpsN=0;fpsT=performance.now();$('hold').textContent=paused?'再生':'停止';}
+$('compare').onclick=compare;
+$('hold').onclick=hold;
+function fxUI() {
+  redraw=true;
+  $('compare').textContent=FX.old?'旧版 0.1':'水と光 0.2';
+  $('compare').classList.toggle('old',FX.old);
+ const box = $('fxList'); box.innerHTML = '';
+  const stats=document.createElement('div');stats.id='stats';stats.className='shint';box.appendChild(stats);info();
   const row0 = document.createElement('div'); row0.className = 'wrow'; row0.innerHTML = '<span>移動</span>';
   WARP.forEach((q, i) => { const b = document.createElement('button'); b.className = 'wbtn'; b.textContent = q[2]; b.addEventListener('click', () => warp(i)); row0.appendChild(b); }); box.appendChild(row0);
   for (const [k, name] of FXKEYS) { const b = document.createElement('button'); b.className = 'pbtn' + (FX[k] ? ' on' : '') + (k === 'on' ? ' master' : ''); b.textContent = name + '：' + (FX[k] ? 'ON' : 'OFF');
-    if (k !== 'on' && !FX.on) b.disabled = true; b.addEventListener('click', () => { FX[k] = !FX[k]; fxUI(); }); box.appendChild(b); }
+    if ((k==='fine'&&!FX.scatter)|| (k !== 'on' && (!FX.on || (FX.old&&['scatter','fine','absorb','refract','film'].includes(k))))) b.disabled = true; b.addEventListener('click', () => { FX[k] = !FX[k]; fxUI(); }); box.appendChild(b); }
   const row = document.createElement('label'); row.className = 'srow'; row.innerHTML = '<span>主人公の見え方：<b id="seeVal"></b></span><input type="range" min="0" max="4" step="1">';
-  const sl = row.querySelector('input'); sl.value = SEE; row.querySelector('b').textContent = SEENAME[SEE]; sl.addEventListener('input', () => { SEE = +sl.value; $('seeVal').textContent = SEENAME[SEE]; }); box.appendChild(row);
+  const sl = row.querySelector('input'); sl.value = SEE; row.querySelector('b').textContent = SEENAME[SEE]; sl.addEventListener('input', () => { redraw=true;SEE = +sl.value;F.heroU.uSee.value=F.backU.uSee.value=SEE/4; $('seeVal').textContent = SEENAME[SEE]; }); box.appendChild(row);
   const hint = document.createElement('div'); hint.className = 'shint'; hint.textContent = '後ろのもや・縁の光の下限・服の暗部の3つを一緒に動かす'; box.appendChild(hint);
   $('fxBtn').textContent = '演出：' + (FX.on ? 'ON' : 'OFF'); }
 $('fxBtn').addEventListener('click', () => $('fxPanel').classList.toggle('show'));
@@ -288,9 +361,12 @@ function bootKeys() { $('bootKeys').innerHTML = isTouch ? '<b>左のスティッ
 function start() { if (started) return; started = true; window.__started = true; $('boot').classList.add('hide'); wake(); hud.call = { z: zoneWas, t: 0 }; }
 $('bootBtn').addEventListener('click', start);
 let fps = 0, fpsN = 0, fpsT = performance.now();
-function info() { return; $('ver').innerHTML = '深海ルック試作 ' + VERSION + '<span>' + fps + 'fps ・ ' + W + '×' + H + ' → ' + (W * FS) + '×' + (H * FS) + (HALF ? '' : ' ・ 8bit') + '</span>'; }
+function info() {
+ const el=$('stats');
+ if(el)el.textContent=VERSION+'  /  '+W+'×'+H+'  /  '+(HALF?'FP16':'8 bit')+'  /  '+(paused?'停止中':fps+' fps');
+}
 
-window.__game = { get sim() { return sim; }, get started() { return started; }, get boostLock() { return boostLock; }, get hero() { return A; }, hud, FX, see(v) { SEE = v; }, seeNow() { return SEE; }, fxUI, S, F, cam, warp, get view() { return [W, H, FS]; },
+window.__game = { get sim() { return sim; }, get started() { return started; }, get boostLock() { return boostLock; }, get hero() { return A; }, hud, FX, draw, see(v) { SEE = v; }, seeNow() { return SEE; }, fxUI, S, F, cam, warp, get view() { return [W, H, FS]; },
   step(n) { for (let i = 0; i < (n || 1); i++) tick(); update(); draw(); hud.draw(); }, fast(n) { for (let i = 0; i < (n || 1); i++) { tick(); update(); } draw(); hud.draw(); },
   pad(btns, axes) { fakePad = btns ? { axes: axes || [0, 0], buttons: Array.from({ length: 16 }, (_, i) => ({ pressed: btns.includes(i) })) } : null; }, input(k) { ext = k; },
   place(x, y) { sim.p.x = x; sim.p.y = y; sim.p.vx = sim.p.vy = 0; cam.x = x; cam.y = y; camClamp(); A.pony.init = false; zoneWas = Z.zoneAt(y); hud.setZone(zoneWas, true); }, layout };
@@ -298,6 +374,7 @@ let last = performance.now(), acc = 0;
 function loop(now) {
   requestAnimationFrame(loop);                          // 先に次のコマを予約する（途中で落ちても止まらない）
   if (!RT) { layout(); last = now; if (!RT) return; }   // 読みこみ時に枠の大きさが 0 だった場合は、ここで作り直す
+  if(paused){last=now;if(redraw){draw();redraw=false;}return;}
   acc += Math.min(0.1, (now - last) / 1000); last = now; let n = 0; while (acc >= 1 / 60 && n < 5) { tick(); acc -= 1 / 60; n++; }
   if (!started && navigator.getGamepads) for (const g of navigator.getGamepads()) if (g && g.buttons.some(b => b.pressed)) { start(); break; }      // パッドのボタンでも始められる
   update(); draw(); hud.draw();
@@ -307,6 +384,7 @@ document.body.classList.toggle('touch', isTouch);
 addEventListener('resize', layout); if (window.visualViewport) visualViewport.addEventListener('resize', layout);
 if (window.ResizeObserver) new ResizeObserver(() => layout()).observe(frame);
 function pulse(x=sim.p.x,y=sim.p.y){
+ if(paused)hold();
  center.set(x,y); pulseAt=tSec;if(current&&on('flow'))current.pulse(x,y);
 }
 function toggleFlow(){if(!current)return; FX.flow=!(FX.flow&&FX.on);if(FX.flow){FX.on=true;pulse()}fxUI()}
