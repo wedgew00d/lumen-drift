@@ -7,7 +7,7 @@ function waterLight(T, material, make, pass, noise) {
     lamp:slot(new T.Vector3()), axis:slot(new T.Vector3()), lampPower:slot(0),
     lightVP:slot(new T.Matrix4()), lampZ:slot(null), shadows:slot(false),
     time:slot(0), steps:slot(24), dye:slot(null), live:slot(false),
-    sources:slot(null), flash:slot(0)
+    sources:slot(null), flash:slot(0), bellLight:slot(-1)
   };
   const volume=material(`
     #include <packing>
@@ -16,7 +16,7 @@ function waterLight(T, material, make, pass, noise) {
     uniform mat4 lightVP;
     uniform vec3 eye,lamp,axis; uniform vec4 sources[6];
     uniform vec2 size;
-    uniform float lampPower,time,flash;
+    uniform float lampPower,time,flash,bellLight;
     uniform bool shadows,live;
     uniform int steps;
     float visibility(vec3 p){
@@ -75,7 +75,8 @@ function waterLight(T, material, make, pass, noise) {
           float scale=.18+.82*src.w;
           float glow=exp(-dot(delta,delta)*.00031/(scale*scale));
           vec3 tint=(m==1||m==3||m==5)?vec3(.82,.16,.62):vec3(.04,.75,1.5);
-          ins+=tint*glow*(.75+.19*sin((time+src.x)*2.8)+flash*.56);
+          float power=(m==0&&bellLight>=0.)?bellLight:.75+.19*sin((time+src.x)*2.8)+flash*.56;
+          ins+=tint*glow*power;
         }
         if(p.y < -520.){
           // Fine blue light scattered below the bell. Sample on a flared cone.
@@ -115,13 +116,14 @@ function waterLight(T, material, make, pass, noise) {
     if(!uniforms.newWater.value)return;
     if(settings.scatter){
       u.depthMap.value=rt.scene.depthTexture;u.eye.value.copy(cam.position);
-      u.size.value.set(rt.scene.width,rt.scene.height);
+      u.size.value.set(rt.scene.width,rt.scene.height).multiplyScalar(1/final.zoom.value);
       u.lamp.value.copy(spot.position);u.axis.value.subVectors(spot.target.position,spot.position).normalize();
       u.lampPower.value=lampPower;u.shadows.value=!!(spot.castShadow&&spot.shadow.map);
       u.lampZ.value=spot.shadow.map?.texture||null;u.lightVP.value.copy(spot.shadow.matrix);
       u.time.value=t;u.steps.value=settings.fine?28:12;
       u.live.value=!!current;u.dye.value=current?.dye||null;
       u.sources.value=j.sources;
+      u.bellLight.value=j.giant?.light??-1;
       u.flash.value=.68*Math.exp(-final.age.value*2.);
       pass(volume,rt.mist);
     }

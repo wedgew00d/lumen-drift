@@ -235,7 +235,7 @@ function build(THREE) {
   for (const [x, y, D, c, w] of [[96, -800, 0, 0, 1], [566, -716, 0, 1, 1], [214, -474, 0, 0, 0]]) { const b = w ? Bk(Math.floor(-y / ROW)) : null; for (let i = 0; i < 5; i++) { const m = new THREE.Mesh(new THREE.PlaneGeometry(48, 10), mLichen[c]); m.position.set(x + (x < 300 ? -1 : 1) * (10 + i * 3) + (rnd() - 0.5) * 60, y + (i - 2) * 12 + 2, -((b || 80) - 0.6 - i * 0.01)); scene.add(m); } }
   // くらげ：ゆっくり上下しながら、傘を縮めて泳ぐ。2つだけ本物の光を持つ
   { const JC = [[130, 220, 255], [255, 140, 220], [170, 255, 200]], mj = JC.map(c => glow(jellyTex(c), 1.35, gl));
-    for (const [x, y, D, c, lit] of [[250, -640, 60, 0, 1], [420, -760, 110, 1, 1], [150, -700, 130, 2, 0], [500, -880, 40, 0, 0], [330, -930, 150, 1, 0], [230, -400, 44, 0, 0], [560, -600, 150, 2, 0]]) {
+    for (const [x, y, D, c, lit] of [[250, -640, 60, 0, 1], [361, -760, 110, 1, 1], [150, -700, 130, 2, 0], [500, -880, 40, 0, 0], [330, -930, 150, 1, 0], [230, -400, 44, 0, 0], [560, -600, 150, 2, 0]]) {
       const m = new THREE.Mesh(new THREE.PlaneGeometry(22, 30), mj[c]); scene.add(m); const h = { x, y, D: D - 1, r: 30, c: JC[c].map(v => v / 255), k: 0.4 }; S.halos.push(h);
       S.jellies.push({ m, x, y, D, ph: rnd() * 6.28, h, l: lit ? point(x, y, D, new THREE.Color(JC[c][0] / 255, JC[c][1] / 255, JC[c][2] / 255).getHex(), 0.7, 150) : null }); } }
 

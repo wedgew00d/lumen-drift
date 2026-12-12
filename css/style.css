@@ -122,3 +122,16 @@ body.touch #frame.band #fxPanel{top:6%;max-height:48%}
   body.touch #frame.band .boost{width:80px;height:80px;right:12px}
   body.touch #frame.band .lamp{width:56px;height:56px;right:108px}
 }
+
+#watch{color:#abefff;border-color:#82e1ff8f}
+#watch[aria-pressed="true"]{background:#a1eaff;color:#06202e}
+@media(max-width:690px){
+  body.touch #frame nav{gap:4px}
+  body.touch #frame nav button{padding:7px 6px;letter-spacing:1px}
+}
+@media(max-height:450px) and (max-width:690px){
+  body.touch:not(.clean) #frame:not(.band) nav{top:5%;bottom:auto}
+  body.touch #frame:not(.band) #clean{left:10px;right:auto}
+  body.touch #frame:not(.band) #lab{top:17%;right:35%}
+  body.touch #frame:not(.band) #brand{display:none}
+}

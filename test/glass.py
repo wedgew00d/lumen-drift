@@ -1,0 +1,73 @@
+"""Check encounter controls, shader output, and frozen comparisons in Chromium.
+Set CHROME_BIN as needed. Arguments: [index or standalone HTML] [image folder].
+"""
+from pathlib import Path
+import os,sys
+from playwright.sync_api import sync_playwright
+
+src=Path(sys.argv[1]).resolve() if len(sys.argv)>1 else Path(__file__).resolve().parents[1]/'index.html'
+out=Path(sys.argv[2]) if len(sys.argv)>2 else None
+if out: out.mkdir(parents=True,exist_ok=True)
+with sync_playwright() as pw:
+    b=pw.chromium.launch(executable_path=os.getenv('CHROME_BIN'),args=['--enable-unsafe-swiftshader'])
+    for w,h in [(1280,720),(844,390),(390,844),(320,568)]:
+        touch=w!=1280
+        p=b.new_page(viewport=dict(width=w,height=h),is_mobile=touch,has_touch=touch)
+        errors=[]
+        p.on('pageerror',lambda e: errors.append(str(e)))
+        p.on('console',lambda msg: errors.append(msg.text) if msg.type=='error' else None)
+        p.goto(src.as_uri()+'?manual')
+        p.wait_for_function('window.__ready')
+        def save(name):
+            if out: p.screenshot(path=str(out/f'{w}-{name}.png'))
+        tap=p.tap if touch else p.click
+        p.evaluate('__game.fast(32)')
+        assert p.is_visible('#watch')
+        save('swim')
+        if touch: tap('#watch')
+        else: p.keyboard.press('c')
+        p.evaluate('__game.fast(60)')
+        view=p.evaluate('__game.observation')
+        assert view['watching'] and view['zoom']>1 and view['focus']==1
+        save('lens')
+        if touch: tap('#ping')
+        else: p.keyboard.press('q')
+        p.evaluate('__game.fast(78)')
+        tap('#hold')
+        frame=p.evaluate('__game.sim.frame')
+        if not touch:
+            p.keyboard.press('h')
+            p.evaluate("document.querySelector('#clean').style.opacity=0")
+            # Draw a complete frame each time, without ticking the simulation.
+            def shot(name):
+                p.evaluate('__game.draw()')
+                assert p.evaluate('__game.sim.frame')==frame
+                save(name)
+                return p.screenshot()
+            ref=shot('new')
+            p.keyboard.press('j')
+            assert not p.evaluate('__game.FX.glass')
+            assert shot('old')!=ref
+            p.keyboard.press('j')
+            assert shot('restored')==ref
+            for key in ['diffuseBell','drift']:
+                p.evaluate('(key)=>__game.FX[key]=false',key)
+                assert shot(key)!=ref, key
+                p.evaluate('(key)=>__game.FX[key]=true',key)
+                assert shot('restored')==ref, key
+            p.keyboard.down('d')
+            p.evaluate('__game.fast(60)')
+            p.keyboard.up('d')
+            assert not p.evaluate('__game.observation.watching')
+            p.keyboard.press('h')
+        else:
+            tap('#watch')
+            p.evaluate('__game.fast(60)')
+        assert p.evaluate('__game.observation.zoom')==1
+        tap('#jump')
+        p.evaluate('__game.step(1)')
+        assert not p.is_visible('#watch')
+        assert not errors, errors
+        print(w,'OK',round(view['zoom'],2))
+        p.close()
+    b.close()

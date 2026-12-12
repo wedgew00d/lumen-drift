@@ -101,6 +101,13 @@ return {flow,stir(...args){ink=args},pulse(x,y){plume=[x,y]},tick(t,p,j,enabled)
  if(ink){inject(...ink);ink=null}
  if(p.spd>.08)inject(fx,fy,(-6*p.vx+5*Math.sin(ang*4))*k,(-6*p.vy+5*Math.cos(ang*4))*k,.32*k,.000115);
  inject(j.x+15*Math.cos(ang),j.y-11,6*k*Math.sin(ang),-k*(6+4*Math.cos(ang)),.095*k,.00022);
+ // Two low-dye jets below the lip drive the trailing wake on contraction.
+ if(j.giant && j.giant.jet>.05){
+   const g=j.giant;
+   for(const side of [-1,1]){
+     inject(g.x+side*19,g.y-20,side*6*k*g.jet,-13*k*g.jet,.018*k*g.jet,.00022);
+   }
+ }
  flow.step(dt);
  U.origin.value.set(j.x/X,1+j.y/Y);U.source.value.set(fx/X,1+fy/Y);U.pos.value=a.texture;U.vel.value=flow.vel;U.dye.value=flow.dye;U.time.value=t;U.dt.value=dt;
  FQ.quad.material=step;renderer.setRenderTarget(b);renderer.render(FQ.sc,FQ.cam);[a,b]=[b,a];U.pos.value=a.texture;renderer.setRenderTarget(null)
