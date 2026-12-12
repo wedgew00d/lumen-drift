@@ -11,6 +11,18 @@ function createOceanSky(T,S,U,Z){
     life.set(light.dawn,ember,blue,+light.enabled);
     ray.set(...light.beam,light.slope);
     SU.seaColor.value.set(...c);
+    const {x:cloud,y:rain,z:wind,w:flash}=SU.storm.value;
+    if(cloud>0){
+      // Preserve the warm edge at sunset, open the blue shadows below clouds.
+      const f=k*cloud;
+      fog[0]*=1-.21*f;fog[1]*=1-.46*f;fog[2]*=1-.22*f;
+      fog[0]+=.031*flash*k;fog[1]+=.105*flash*k;fog[2]+=.162*flash*k;
+      sunC[0]*=1-.67*f;sunC[1]*=1-.55*f;sunC[2]*=1-.43*f;
+      sunC[0]+=.44*flash;sunC[1]+=.75*flash;sunC[2]+=1.24*flash;
+      const dim=1-.71*cloud;
+      ray.x*=dim;ray.y*=dim;ray.z*=dim+.16*rain;
+      SU.seaColor.value.multiplyScalar(1-.31*cloud-.12*wind);
+    }
     S.sun.position.set(light.enabled?-light.slope:-.35,1,.55);
     S.sun.color.setRGB(...sunC);
     S.sun.intensity=base.sun*.85;
@@ -26,7 +38,7 @@ function createOceanSky(T,S,U,Z){
     const halo=S.sunHalo;
     halo.mesh.position.x=light.enabled?300-146*light.slope:250;
     halo.mesh.material.uniforms.uC.value.set(.75,1,.92);
-    if(light.enabled)halo.mesh.material.uniforms.uC.value.set(...light.beam);
+    if(light.enabled)halo.mesh.material.uniforms.uC.value.set(ray.x,ray.y,ray.z);
     for(const s of S.shafts){
       const m=s.mesh,u=m.material.uniforms;
       // Shear both the geometry and its world-space density function.
@@ -39,7 +51,7 @@ function createOceanSky(T,S,U,Z){
       m.frustumCulled=false;
       u.uG.value.y=s.bx+dx*s.h;
       u.uC.value.set(...s.c);
-      if(light.enabled)u.uC.value.set(...light.beam).multiplyScalar(.87);
+      if(light.enabled)u.uC.value.set(ray.x,ray.y,ray.z).multiplyScalar(.87);
     }
     return fog;
   }

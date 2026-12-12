@@ -1,10 +1,12 @@
-# LUMEN DRIFT　海の時間　v0.15.0
+# LUMEN DRIFT　海の天候　v0.16.0
 
 [Pages 公開版](https://wedgew00d.github.io/lumen-drift/)　／　[LINE 用](https://wedgew00d.github.io/lumen-drift/?openExternalBrowser=1)
 
-**[制作ノートと引き継ぎ](HANDOFF.md)**　海の時間・写真館・星織イワシの群泳・月虹オウムガイ・結晶・探索記録・図鑑・熱水域・海底・星鯨・水面・クラゲ・照明・地形の比較画像、採用と見送りの理由、変更箇所、テスト、次の検証候補をまとめています。
+**[制作ノートと引き継ぎ](HANDOFF.md)**　海の天候・海の時間・写真館・星織イワシの群泳・月虹オウムガイ・結晶・探索記録・図鑑・熱水域・海底・星鯨・水面・クラゲ・照明・地形の比較画像、採用と見送りの理由、変更箇所、テスト、次の検証候補をまとめています。
 
 ゲームクリア条件のない環境表現デモ。index.html をブラウザで開く。外部通信は不要。WebGL2 と EXT_color_buffer_float のあるPCのChrome / Edge推奨。未対応環境では流体が無効になる。
+
+**[夕暮れの雨を見に行く](https://wedgew00d.github.io/lumen-drift/?hour=18&weather=rain#shallow)**　時計の「天候」で晴れ、曇り、雨、嵐を選べます。[星鯨を雷光で撮る](https://wedgew00d.github.io/lumen-drift/?weather=storm&hour=12)こともできます。
 
 **[浅瀬の一日を早送りで見る](https://wedgew00d.github.io/lumen-drift/?hour=5.5&cycle=fast#shallow)**　手帳とカメラの隣にある時計から、海の時刻を選べます。
 
@@ -21,7 +23,24 @@
 ## Pages での試遊と更新
 
 - 動作確認した区切りで `main` に反映し、上の Pages の URL で試遊する。画面左上のバージョンを確認する。更新時は `index.html` の CSS とスクリプトの `?v=` もそろえ、前版のキャッシュとの混在を避ける。
-- 公開履歴は `git log --first-parent main` でたどれる。今回の直前は [v0.14.0 深海写真館](https://github.com/wedgew00d/lumen-drift/tree/89bc6db333e81afd4c450eda30b4c2bb5d730f55)。v0.15.0 の変更は1コミットにまとめた。取り消す場合は `git revert <対象のSHA>` で履歴を残す。
+- 公開履歴は `git log --first-parent main` でたどれる。今回の直前は [v0.15.0 海の時間](https://github.com/wedgew00d/lumen-drift/tree/eb3bb152db2c23bd28e8755c951427939b4f2690)。v0.16.0 の変更は1コミットにまとめた。取り消す場合は `git revert <対象のSHA>` で履歴を残す。
+
+## v0.16.0　海の天候
+
+[浅瀬で天候を一周](https://wedgew00d.github.io/lumen-drift/?weather=auto&hour=12#shallow)　／　[同じ設定のLINE用](https://wedgew00d.github.io/lumen-drift/?openExternalBrowser=1&weather=auto&hour=12#shallow)
+
+![同じ正午の浅瀬。左上から晴れ、曇り、雨、嵐](docs/v0160/shallow.jpg)
+
+手帳とカメラの隣の **時計 → 天候** を開く。絵を押して切り替えるか、PCでは `/` で順送り。「自動 60秒」は晴れから曇り、雨、嵐を経て晴れに戻る。「時間」タブで時刻を止めても天候は動く。通常の起動時は晴れで、海の時計だけが進む。
+
+- [夕暮れの雨](https://wedgew00d.github.io/lumen-drift/?hour=18&weather=rain#shallow)では、光の筋の上で大小の輪がほどける。波の下に潜り込む小さな気泡も見てみよう。水面の波紋を見るには「波の立体化・鏡像」をオンにする。
+- [嵐の大空洞](https://wedgew00d.github.io/lumen-drift/?weather=storm&hour=12)では、時折、青白い逆光が星鯨を縁取る。撮影ボタン（`8`）で構図を止め、時計の「天候」から **「雷光を呼ぶ」** を押すと、そのまま光のピークで撮影できる。次の雷光まで数秒の再生が必要。
+- 雷光と遅れて届く雷鳴は「雷光 OFF」で止まる。設定はブラウザに保存。端末の「視差効果を減らす」などの設定が有効な場合も、起動時にオフになる。[雷光なしで嵐を見る](https://wedgew00d.github.io/lumen-drift/?weather=storm&lightning=off#shallow)。雨音は深く潜るとこもる。「演出・音」で音量を調整できる。大きな音が重なる時の音割れを抑えた。
+- 共有用のURLでは `weather=clear` / `cloud` / `rain` / `storm` / `auto` を指定できる。時刻の `hour`、経過速度の `cycle` と組み合わせられる。水域の指定は末尾に置く。
+
+![左は嵐の星鯨。右は同じ瞬間に雷光を呼んだ写真](docs/v0160/whale.jpg)
+
+[PCの天候パネル](docs/v0160/dial.jpg) ／ [スマホの縦持ち](docs/v0160/portrait.jpg) ／ [写真館での設定](docs/v0160/finder.jpg)
 
 ## v0.15.0　海の時間
 

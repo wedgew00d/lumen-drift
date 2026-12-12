@@ -23,7 +23,7 @@ G.Stage = { build, hash2, pnoise, fbm, water };
 
 function build(THREE,bio) {
   const scene = new THREE.Scene(); scene.fog = new THREE.FogExp2(0x0b1520, 0.002);
-  const SU = { seaLife:{value:new THREE.Vector4()},seaRay:{value:new THREE.Vector4(.48,1.08,1.24,.34)},
+  const SU = { storm:{value:new THREE.Vector4()},seaLife:{value:new THREE.Vector4()},seaRay:{value:new THREE.Vector4(.48,1.08,1.24,.34)},
     seaColor:{value:new THREE.Vector3(1,1,1)}, tNoise: { value: null }, uTime: { value: 0 }, uSun: { value: new THREE.Vector3() }, uCaus: { value: 1 }, uCam: { value: new THREE.Vector3() }, uFogC: { value: new THREE.Vector3() }, uFogD: { value: 0.002 } };
   const S = { scene, SU, bio, lights: [], halos: [], shafts: [], sil: [], jellies: [], water, WORLD: Z.WORLD };
   const rnd = mulberry(4242);

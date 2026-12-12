@@ -3,7 +3,7 @@
 function createGeode(T,S,Z,flowRect){
   const root=new T.Group(),pod=new T.Group(),rand=Z.mulberry(372109);
   const slot=value=>({value}),cam=S.SU.uCam.value;
-  const u={seaLife:S.SU.seaLife,seaRay:S.SU.seaRay,clock:S.SU.uTime,cam:S.SU.uCam,noise:S.SU.tNoise,age:slot(-20),
+  const u={storm:S.SU.storm,seaLife:S.SU.seaLife,seaRay:S.SU.seaRay,clock:S.SU.uTime,cam:S.SU.uCam,noise:S.SU.tNoise,age:slot(-20),
     source:slot(new T.Vector2()),tide:slot(null),moving:slot(false),flowRect,
     beat:slot(0),worldEye:slot(new T.Vector3())};
   root.add(pod);S.scene.add(root);

@@ -69,11 +69,13 @@ const SeaTime=(()=>{
 // Deep shafts are indirect light. Keep the cool floor under the warm
 // lobe so distant silhouettes stay legible even when the sun is below it.
 const deepSkyGLSL=`
-  uniform vec4 seaLife,seaRay;
+  uniform vec4 seaLife,seaRay,storm;
   vec3 deepRay(vec3 base){
     vec3 c=mix(base,vec3(.83,.51,.73),seaLife.x*.86);
     c=mix(c,vec3(1.14,.24,.18),seaLife.y*.81);
-    return mix(c,vec3(.19,.18,.69),seaLife.z*(1.-seaLife.y)*.88);
+    c=mix(c,vec3(.19,.18,.69),seaLife.z*(1.-seaLife.y)*.88);
+    c=mix(c,c*vec3(.47,.46,.65)+vec3(.037,.04,.19),storm.x);
+    return c*(1.-.29*storm.z)+vec3(.69,1.39,2.1)*storm.w;
   }
   float slant(float base){
     return base+seaLife.w*(seaRay.w-.34)*.67;

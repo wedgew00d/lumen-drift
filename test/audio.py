@@ -35,4 +35,29 @@ with sync_playwright() as pw:
         assert not errors, errors
         print(w,'OK',level)
         p.close()
+    # Repeatable stereo recording of the sea, rain and a nearby thunderclap.
+    # Inspect the signal before a physical audio output would clip the sum.
+    for v in (0,20,100):
+        p=browser.new_page()
+        p.add_script_tag(path=str(Path(__file__).resolve().parents[1]/'js/audio.js'))
+        peak,rms=p.evaluate("""async vol=>{
+          let ctx,seed=9937;
+          Math.random=()=>((seed=16807*seed%2147483647)/2147483647);
+          window.AudioContext=class extends OfflineAudioContext{
+            constructor(){super(2,44100*5,44100);ctx=this}
+          };
+          DiveAudio.setVolume(vol);DiveAudio.start();DiveAudio.weather(1,1,12);
+          DiveAudio.event({t:'thunder',depth:12});
+          const buf=await ctx.startRendering();
+          let peak=0,sum=0;
+          for(let i=0;i<2;i++)for(const a of buf.getChannelData(i)){
+            peak=Math.max(peak,Math.abs(a));sum+=a*a;
+          }
+          return [peak,Math.sqrt(sum/(buf.length*2))];
+        }""",v)
+        print(v,'storm peak',peak,'RMS',rms)
+        if v==0: assert peak==rms==0
+        elif v==20: assert .03<rms<.08 and peak<.4
+        else: assert .12<rms<.4 and .6<peak<.97
+        p.close()
     browser.close()

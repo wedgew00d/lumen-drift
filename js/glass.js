@@ -1,17 +1,17 @@
 // 玻璃の鼓動 — isolated, premultiplied layer for the large medusa.
 // Scene depth still cuts out the diver and the foreground rock at the native dot scale.
-function glassMedusa(T,pmat,mkRT,pass,seaLife){
+function glassMedusa(T,pmat,mkRT,pass,seaLife,storm){
   const scene=new T.Scene(),root=new T.Group();
   scene.add(root);
   const slot=value=>({value});
   const U={
-    seaLife,optics:slot(false),mag:slot(1),clock:slot(0),stroke:slot(0),beat:slot(0),arrival:slot(-10),diffuseBell:slot(true),
+    seaLife,storm,optics:slot(false),mag:slot(1),clock:slot(0),stroke:slot(0),beat:slot(0),arrival:slot(-10),diffuseBell:slot(true),
     zScene:slot(null),pixels:slot(new T.Vector2()),beam:slot(new T.Vector3()),
     lamp:slot(new T.Vector3()),power:slot(0),history:slot(null),follow:slot(false)
   };
   const shared=`
     uniform float clock,stroke,beat,arrival;
-    uniform vec4 seaLife;
+    uniform vec4 seaLife,storm;
     uniform bool optics;
     const float TAU=6.28318530718;
     float gauss(float x){return exp(-x*x);}
@@ -154,6 +154,8 @@ function glassMedusa(T,pmat,mkRT,pass,seaLife){
       float sky=smoothstep(-.24,.71,reflected.y);
       vec3 sheen=mix(vec3(.71,.12,.52),vec3(.38,.94,1.2),sky);
       float chase=pow(.5+.5*cos(8.*a-2.1*clock+.7*sin(16.*a)),4.);
+      sheen+=vec3(.53,1.36,2.11)*storm.w;
+      col+=vec3(.18,.3,1.)*(storm.y*.17+storm.w*.82)*(rim+.42*ribbon);
       sheen+=vec3(.9,.49,.075)*(seaLife.x*.6+seaLife.y);
       col+=seaLife.z*(.25+chase)*vec3(.66,.07,.93)*(ribbon+fres*.76);
       col+=vec3(.8,.16,.06)*seaLife.y*(.48*rim+.41*ribbon);

@@ -2,7 +2,7 @@
 // 1コマの流れ：影（ライトの1灯）→ 舞台（低解像度＋奥行き。粒と泡も一緒）→ もやと光（別の絵）→ にじみ・ぼかし → 画面の解像度で合成（ここで水のゆらぎを掛ける）。
 (function () {
 'use strict';
-const VERSION = 'v0.15.0';
+const VERSION = 'v0.16.0';
 const Z = DiveSim, AU = window.DiveAudio;
 const $ = id => document.getElementById(id), clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const frame = $('frame'), canvas = $('c');
@@ -36,8 +36,15 @@ const query=new URLSearchParams(location.search),hourArg=query.get('hour');
 const fixedHour=hourArg!==null&&hourArg.trim()!==''&&Number.isFinite(+hourArg)&&+hourArg>=0&&+hourArg<=24;
 const day=SeaTime.create(fixedHour?+hourArg*60:720,fixedHour?'fixed':'auto');
 day.rate(query.get('cycle'));
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let noFlash=reduced||query.get('lightning')==='off';
+try{noFlash||=localStorage.getItem('lumen-drift.lightning')==='off';}catch(_){}
+const weather=SeaWeather.create(query.get('weather'),!noFlash);
 const sky=createOceanSky(THREE,S,U,Z);
-function syncDay(){day.enable(FX.on&&!FX.prior&&!FX.old);}
+function syncDay(){
+  day.enable(FX.on&&!FX.prior&&!FX.old);
+  weather.enable(day.light.enabled);
+}
 const camera = new THREE.PerspectiveCamera(46, 2, 10, 5000);
 const CAMD = 250, NEAR = 10, FAR = 5000;      // 遊ぶ面までの距離
 camera.matrixAutoUpdate = true;
@@ -79,7 +86,7 @@ let contact=null,lastEcho=-10,coralAt=Infinity;
 let pulseAt=-10, center=new THREE.Vector2(), activeStir=null;
 const rift=createRift(THREE,S);
 const swell=createSwell(THREE,scene,SU);
-const glass=glassMedusa(THREE,pmat,mkRT,pass,SU.seaLife);
+const glass=glassMedusa(THREE,pmat,mkRT,pass,SU.seaLife,SU.storm);
 const water=waterLight(THREE,pmat,mkRT,pass,U.tNoise,bio,SU);
 const mFinal = pmat(`varying vec2 v;
 ${Z.fieldUV}
@@ -101,7 +108,7 @@ vec3 filmic(vec3 x){
 uniform sampler2D ink,velocity;
 uniform float age,fluid,zoom;
 uniform vec3 answer;
-uniform vec4 photo,seaLife;
+uniform vec4 photo,seaLife,storm;
 
   uniform sampler2D tScene, tBlur, tAtmo, tB1, tB2, tDepth, tNoise; uniform vec2 uLow, uSeed; uniform vec4 uOn; uniform float uNear, uFar, uPlay, uWob, uT, uVig;
   float distAt(vec2 q){ float z = texture2D(tDepth, q).x * 2.0 - 1.0; return 2.0 * uNear * uFar / (uFar + uNear - z * (uFar - uNear)) - uPlay; }
@@ -221,6 +228,7 @@ uniform vec4 photo,seaLife;
       c*=mix(vec3(1.),mix(vec3(.78,.91,.81),vec3(1.62,1.41,1.26),hot),depth);
       vec3 veil=mix(vec3(.036,.246,.46),vec3(.42,.14,.13),seaLife.y);
       veil=mix(veil,vec3(.14,.06,.4),seaLife.z);
+      veil=veil*(1.-.52*storm.x)+vec3(.26,.58,1.3)*storm.w;
       c+=depth*(veil*f+raw*vec3(.28,.18,.2)*hot);
       vec2 lamp=world-base-(vec2(340.,-961.)-base)*(250./292.);
       float halo=exp(-length(lamp)*.072);
@@ -270,7 +278,7 @@ uniform vec4 photo,seaLife;
     }
     gl_FragColor = vec4(c, 1.0);
   }`, { base:{value:new THREE.Vector2()},beacon:{value:new THREE.Vector2()},ring:{value:center},zoom:{value:1},answer:{value:new THREE.Vector3(0,0,-10)},age:{value:10},ink:{value:null},velocity:{value:null},fluid:{value:0},tScene: { value: null }, tBlur: { value: null }, tAtmo: { value: null }, tB1: { value: null }, tB2: { value: null }, tDepth: { value: null }, tNoise: U.tNoise,
-  seaLife:SU.seaLife,photo:{value:new THREE.Vector4(0,0,1,0)},uLow: { value: new THREE.Vector2() }, uSeed: { value: new THREE.Vector2() }, uOn: { value: new THREE.Vector4(1, 1, 1, 1) }, uNear: { value: NEAR }, uFar: { value: FAR }, uPlay: { value: CAMD }, uWob: { value: 1 }, uT: { value: 0 }, uVig: { value: 0.4 } });
+  storm:SU.storm,seaLife:SU.seaLife,photo:{value:new THREE.Vector4(0,0,1,0)},uLow: { value: new THREE.Vector2() }, uSeed: { value: new THREE.Vector2() }, uOn: { value: new THREE.Vector4(1, 1, 1, 1) }, uNear: { value: NEAR }, uFar: { value: FAR }, uPlay: { value: CAMD }, uWob: { value: 1 }, uT: { value: 0 }, uVig: { value: 0.4 } });
 Object.assign(mFinal.uniforms,water.uniforms,vents.lens,{bellMap:{value:null},through:{value:false},jelly:mBright.uniforms.jelly,showBell:mBright.uniforms.showBell,art:{value:true}});
 function pass(mat, target) { quad.material = mat; renderer.setRenderTarget(target); renderer.render(quadScene, quadCam); }
 function blur(src, tmp, dst, r) { mBlur.uniforms.t.value = src.texture; mBlur.uniforms.d.value.set(r / src.width, 0); pass(mBlur, tmp); mBlur.uniforms.t.value = tmp.texture; mBlur.uniforms.d.value.set(0, r / tmp.height); pass(mBlur, dst); }
@@ -350,6 +358,7 @@ function trackX(p){
 }
 function tick() {
   syncDay();day.step(1/60);
+  if(weather.step())AU?.event({t:'thunder',depth:-sim.p.y*Z.M_PER_UNIT});
   tSec += 1 / 60; hud.tick(1 / 60);
   if(call&&!call.sounded&&tSec-arrived>=call.at+.18){
     call.sounded=true;
@@ -427,12 +436,17 @@ function update() {
   hud.depth = Math.max(0, -p.y * Z.M_PER_UNIT); hud.lamp = p.lamp; hud.boost = boostLock; hud.glow = FX.hud;
   mFinal.uniforms.uVig.value = 0.36 + 0.22 * clamp(-cam.y / 700, 0, 1);
 }
-let shadowState = null, meterRevision=day.revision;
+let shadowState = null, meterRevision=day.revision,weatherRevision=weather.revision;
 function draw() {
   if (!RT) return;
   syncDay();
-  if(meterRevision!==day.revision){water.resetMeter();meterRevision=day.revision;}
+  if(meterRevision!==day.revision||weatherRevision!==weather.revision){
+    water.resetMeter();meterRevision=day.revision;weatherRevision=weather.revision;
+  }
   dial.refresh();
+  const climate=weather.state;
+  AU?.weather(climate.rain,climate.wind,-sim.p.y*Z.M_PER_UNIT);
+  SU.storm.value.set(climate.cloud,climate.rain,climate.wind,climate.flash);
   const tint=sky.set(day.light,S.water(cam.y),cam.y);
   col.setRGB(...tint);
   for(const m of S.sil)m.color.setRGB(tint[0]*.45,tint[1]*.45,tint[2]*.45);
@@ -750,7 +764,10 @@ const captureEngine={
     return {x:camera.position.x,y:camera.position.y,span:Math.max(W,H)/zoom,
       zone:$('zone').textContent,depth:(-sim.p.y*.25).toFixed(1)};
   },
-  seaTime(){return day.light.enabled?SeaTime.text(day.minutes):'旧照明';},
+  seaTime(){
+    if(!day.light.enabled)return '旧照明';
+    return SeaTime.text(day.minutes)+'　'+weather.title+(weather.state.flash>.45?'・雷光':'');
+  },
   end(){
     dial.close();
     releaseTargets(studioRT);studioRT=null;
@@ -820,7 +837,7 @@ const captureEngine={
     }finally{renderer.setRenderTarget(null);shader.dispose();target.dispose();}
   }
 };
-const dial=createTimeDial(day,()=>{
+const dial=createTimeDial(day,weather,wakeAudio,()=>{
   if(day.mode!=='classic'&&(!FX.on||FX.old||FX.prior)){
     FX.on=true;FX.old=FX.prior=false;fxUI();
   }
@@ -843,7 +860,7 @@ const notebook=createJournal(Z,sim,WARP,enter=>{
   else if(id&&i>=2)watch();
 },()=>schoolView&&on('shoal'));
 
-window.__game = {day,studio,notebook,school,geode,vents,garden,wake,get song(){return call&&{...call}},whale, get flowRegion(){return current?.flow.region;}, get observation(){return {watching,zoom,focus,bottomView,bottomFocus,schoolView,schoolFocus}},get echo(){return contact&&{...contact}}, get sim() { return sim; }, get started() { return started; }, get boostLock() { return boostLock; }, get hero() { return A; }, hud, FX, draw, see(v) { SEE = v; }, seeNow() { return SEE; }, fxUI, S, F, cam, warp, get view() { return [W, H, FS]; },
+window.__game = {weather,day,studio,notebook,school,geode,vents,garden,wake,get song(){return call&&{...call}},whale, get flowRegion(){return current?.flow.region;}, get observation(){return {watching,zoom,focus,bottomView,bottomFocus,schoolView,schoolFocus}},get echo(){return contact&&{...contact}}, get sim() { return sim; }, get started() { return started; }, get boostLock() { return boostLock; }, get hero() { return A; }, hud, FX, draw, see(v) { SEE = v; }, seeNow() { return SEE; }, fxUI, S, F, cam, warp, get view() { return [W, H, FS]; },
   step(n) { for (let i = 0; i < (n || 1); i++) tick(); update(); draw(); hud.draw(); }, fast(n) { for (let i = 0; i < (n || 1); i++) { tick(); update(); } draw(); hud.draw(); },
   pad(btns, axes) { fakePad = btns ? { axes: axes || [0, 0], buttons: Array.from({ length: 16 }, (_, i) => ({ pressed: btns.includes(i) })) } : null; }, input(k) { ext = k; },
   place(x, y) { sim.p.x = x; sim.p.y = y; visitBasin();sim.p.vx = sim.p.vy = 0; cam.x = x; cam.y = y; camClamp(); A.pony.init = false; zoneWas = Z.zoneAt(y); hud.setZone(zoneWas, true); }, layout };

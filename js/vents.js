@@ -6,7 +6,7 @@ function createVents(T,S,Z,flowRect){
   const jets=mouths.map(([x,y])=>new T.Vector4(x,y,0,0));
   const slot=value=>({value});
   const lens={hotWater:slot(false),outlet:slot(jets)};
-  const u={...lens,seaLife:S.SU.seaLife,seaRay:S.SU.seaRay,clock:S.SU.uTime,cam:S.SU.uCam,noise:S.SU.tNoise,flowRect,
+  const u={...lens,storm:S.SU.storm,seaLife:S.SU.seaLife,seaRay:S.SU.seaRay,clock:S.SU.uTime,cam:S.SU.uCam,noise:S.SU.tNoise,flowRect,
     tide:slot(null),moving:slot(false),heat:slot(new T.Vector3()),height:slot(216),
     arrival:slot(new T.Vector3(-10,-10,-10))};
   S.scene.add(group);group.add(clouds);

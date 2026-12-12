@@ -46,7 +46,7 @@ with sync_playwright() as pw:
             for w,h in [(320,568),(568,320),(844,390)]:
                 p.set_viewport_size(dict(width=w,height=h))
                 p.wait_for_timeout(230)
-                assert ev("""[...timePanel.querySelectorAll('button,input')].every(el=>{
+                assert ev("""[...timePanel.querySelectorAll('button,input')].filter(el=>el.getClientRects().length).every(el=>{
                   const b=el.getBoundingClientRect();
                   return el.contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2));
                 })""")

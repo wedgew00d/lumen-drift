@@ -15,7 +15,7 @@ function riftContact(x,y,t){
 function createRift(T,S){
   const root=new T.Group(),ray=new T.Group(),rnd=DiveSim.mulberry(928);
   S.scene.add(root);root.add(ray);
-  const u={seaLife:S.SU.seaLife,seaRay:S.SU.seaRay,clock:{value:0},reply:{value:-10},noiseMap:S.SU.tNoise};
+  const u={storm:S.SU.storm,seaLife:S.SU.seaLife,seaRay:S.SU.seaRay,clock:{value:0},reply:{value:-10},noiseMap:S.SU.tNoise};
   function mesh(parent,geometry,vertexShader,fragmentShader){
     const obj=new T.Mesh(geometry,new T.ShaderMaterial({
       uniforms:u,side:T.DoubleSide,vertexShader,fragmentShader

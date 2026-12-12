@@ -1,21 +1,73 @@
 // The same control moves into the photo dialog. A light change never
 // dispatches movement or a pulse to the underlying water.
-function createTimeDial(day,change){
+function createTimeDial(day,weather,sound,change){
   const $=id=>document.getElementById(id),panel=$('timePanel'),slider=$('timeSlider');
   const actions=[$('timeOpen'),$('lensTime')];
   const skies=Array.from($('skies').children),rates=Array.from($('daySpeed').children);
   const modes={fixed:'時刻を固定',auto:'6分で一周',fast:'24秒で一周',classic:'v0.14.0 の照明'};
   let owner=null,stamp='';
+  const fronts=Array.from($('weatherPresets').children);
+  const strip=$('frontTrack').firstElementChild;
+  let forecast=weather.mode!=='clear';
+  function tab(show){
+    forecast=show;
+    $('weatherControls').hidden=!show;
+    $('timeControls').hidden=show;
+    $('weatherTab').setAttribute('aria-pressed',show);
+    $('clockTab').setAttribute('aria-pressed',!show);
+    place();
+  }
+  function choose(mode){
+    if(day.mode==='classic')day.rate('fixed');
+    weather.set(mode);
+    sound();change();refresh();
+  }
+  fronts.forEach(el=>el.onclick=()=>choose(el.dataset.weather));
+  $('weatherTab').onclick=()=>tab(true);
+  $('clockTab').onclick=()=>tab(false);
+  $('frontAuto').onclick=()=>choose(weather.automatic?SeaWeather.names[weather.state.kind]:'auto');
+  $('flashToggle').onclick=()=>{
+    weather.lightning(!weather.bolts);
+    try{localStorage.setItem('lumen-drift.lightning',weather.bolts?'on':'off');}catch(_){}
+    change();refresh();
+  };
+  $('fireFlash').onclick=()=>{
+    if(!day.light.enabled)choose('storm');
+    if(weather.strike()){
+      sound();change();refresh();close();
+    }
+  };
+  tab(forecast);
+  function forecastUI(old){
+    const active=weather.state.kind,cycle=weather.automatic;
+    for(const el of actions){
+      el.dataset.front=old?'clear':SeaWeather.names[active];
+    }
+    fronts.forEach((el,i)=>el.setAttribute('aria-pressed',!old&&active===i));
+    $('frontAuto').setAttribute('aria-pressed',cycle&&!old);
+    strip.style.transform='scaleX('+(cycle&&!old?weather.progress:0)+')';
+    $('flashToggle').textContent='雷光 '+(weather.bolts?'ON':'OFF');
+    $('flashToggle').setAttribute('aria-pressed',weather.bolts);
+    $('fireFlash').disabled=!weather.bolts||!weather.ready;
+    $('weatherStatus').textContent=old?'天候を選ぶと新しい照明に戻ります':
+      cycle?weather.title+'　·　晴れから嵐へ、再び晴れへ':
+      !weather.bolts?'雷光と雷鳴はオフです':
+      !weather.ready?'次の雷光は数秒再生すると呼べます':
+      '「雷光を呼ぶ」で嵐の一瞬を撮影できます';
+  }
   function refresh(){
-    const minute=Math.floor(day.minutes+1e-7),key=minute+' '+day.mode+' '+day.light.enabled;
+    const minute=Math.floor(day.minutes+1e-7);
+    const key=minute+' '+day.mode+' '+day.light.enabled+' '+weather.revision+' '+
+      weather.state.kind+' '+weather.ready+' '+Math.floor(weather.progress*60);
     if(key===stamp)return;
     stamp=key;
     const time=SeaTime.text(day.minutes),phase=SeaTime.period(day.minutes);
     const old=!day.light.enabled;
+    forecastUI(old);
     for(const el of actions){
       el.dataset.sky=old?1:phase;
       el.querySelector('b').textContent=old?'旧照明':time;
-      el.setAttribute('aria-label','海の時間　'+(old?'旧照明':time));
+      el.setAttribute('aria-label','海の時間と天候　'+(old?'旧照明':time+' '+weather.title));
     }
     const title=old?'旧照明':time;
     $('dialHour').textContent=title;
@@ -73,6 +125,12 @@ function createTimeDial(day,change){
     if(e.metaKey||e.ctrlKey||e.altKey||$('journal').open||$('album').open)return;
     if(e.code==='Escape'&&owner){
       e.stopImmediatePropagation();e.preventDefault();close();return;
+    }
+    if($('shutter').disabled)return;
+    if(e.code==='Slash'){
+      e.stopImmediatePropagation();e.preventDefault();
+      if(!e.repeat)choose(SeaWeather.names[(weather.state.kind+1)%4]);
+      return;
     }
     if(e.code==='BracketLeft'||e.code==='BracketRight'){
       e.stopImmediatePropagation();e.preventDefault();

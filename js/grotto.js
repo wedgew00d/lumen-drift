@@ -2,7 +2,7 @@
 function createGrotto(T,S,Z){
   const group=new T.Group(),rnd=Z.mulberry(26871),TAU=Math.PI*2;
   S.scene.add(group);
-  const u={seaLife:S.SU.seaLife,seaRay:S.SU.seaRay,clock:S.SU.uTime,noise:S.SU.tNoise,age:{value:-10},origin:{value:new T.Vector2()},
+  const u={storm:S.SU.storm,seaLife:S.SU.seaLife,seaRay:S.SU.seaRay,clock:S.SU.uTime,noise:S.SU.tNoise,age:{value:-10},origin:{value:new T.Vector2()},
     height:{value:240},glow:S.terrain.reply};
   function layer(geo,vs,fs,options={}){
     const mesh=new T.Mesh(geo,new T.ShaderMaterial({

@@ -12,15 +12,74 @@ function update() {
   if (master && c) master.gain.setTargetAtTime(on ? volume / 100 : 0, c.currentTime, .015);
   try { localStorage.setItem(key, JSON.stringify({volume,on})); } catch (_) {}
 }
+// Keep quiet detail linear. A WaveShaper clamps its input to [-1,1],
+// so reserve four times the range before gently rounding loud peaks.
+function output(){
+  const pad=c.createGain(),limit=c.createWaveShaper(),curve=new Float32Array(4097);
+  pad.gain.value=.25;
+  for(let i=0;i<curve.length;i++){
+    const x=(i-2048)/512,a=Math.abs(x);
+    curve[i]=a<=.65?x:Math.sign(x)*(.65+.31*Math.tanh((a-.65)/.31));
+  }
+  limit.curve=curve;
+  master.connect(pad);pad.connect(limit);limit.connect(c.destination);
+}
 function start() { if (c) { if (c.state === 'suspended') c.resume(); return; }
-  try { c = new (window.AudioContext || window.webkitAudioContext)(); master = c.createGain(); master.gain.value = on ? volume / 100 : 0; master.connect(c.destination);
+  try { c = new (window.AudioContext || window.webkitAudioContext)(); master = c.createGain(); master.gain.value = on ? volume / 100 : 0; output();
     const n = c.sampleRate * 3, buf = c.createBuffer(2, n, c.sampleRate);
     for (let ch = 0; ch < 2; ch++) { const d = buf.getChannelData(ch); let b = 0; for (let i = 0; i < n; i++) { b = (b + (Math.random() * 2 - 1) * 0.02) * 0.995; d[i] = b * 6; } for (let i = 0; i < 2000; i++) { const k = i / 2000; d[i] *= k; d[n - 1 - i] *= k; } }
     const s = c.createBufferSource(); s.buffer = buf; s.loop = true; const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 320; const g = c.createGain(); g.gain.value = 0; g.gain.linearRampToValueAtTime(0.5, c.currentTime + 2);
     s.connect(lp); lp.connect(g); g.connect(master); s.start(); } catch (_) { c = null; } }
 function blip(f0, f1, dur, vol, delay) { if (!c) return; const t = c.currentTime + (delay || 0), o = c.createOscillator(), g = c.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur);
   g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0005, t + dur); o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.02); }
+// Diffuse rain, then a few entrained bubbles per second. One stereo bed
+// per context, filtered by depth. Thunder taps that bed through its own filter.
+let rainBed=null;
+function weather(rain,wind,depth){
+  if(!c||(!rainBed&&rain===0))return;
+  if(!rainBed){
+    const rate=c.sampleRate,length=rate*4,b=c.createBuffer(2,length,rate);
+    for(let i=0;i<2;i++){
+      const d=b.getChannelData(i);
+      for(let j=0;j<length;j++)d[j]=Math.random()-.5;
+      for(let j=0;j<156;j++){
+        const start=Math.floor(Math.random()*(length-rate*.07)),hz=540+1350*Math.random();
+        for(let k=0;k<.06*rate;k++){
+          const t=k/rate;
+          d[start+k]+=.41*Math.exp(-80*t)*Math.sin(6.283*hz*t*(1.-4*t));
+        }
+      }
+    }
+    const src=c.createBufferSource(),lp=c.createBiquadFilter(),level=c.createGain();
+    src.buffer=b;src.loop=true;level.gain.value=0;lp.Q.value=-3;
+    src.connect(lp);lp.connect(level);level.connect(master);src.start();
+    rainBed={src,lp,level,last:-1,cut:-1};
+  }
+  const k=Math.exp(-.017*Math.max(0,depth));
+  const amount=rain*(.035+.092*k+.031*wind),hz=245+2350*k;
+  const bed=rainBed;
+  if(Math.abs(amount-bed.last)>.001||(!amount&&bed.last)){
+    bed.level.gain.setTargetAtTime(amount,c.currentTime,.16);
+    bed.last=amount;
+  }
+  if(rain&&Math.abs(hz-bed.cut)>12){
+    bed.lp.frequency.setTargetAtTime(hz,c.currentTime,.13);bed.cut=hz;
+  }
+}
+function thunder(depth){
+  if(!rainBed||!on||!volume)return;
+  const t=c.currentTime,lp=c.createBiquadFilter(),g=c.createGain();
+  lp.frequency.setValueAtTime(240,t);
+  lp.frequency.exponentialRampToValueAtTime(72,t+1.94);
+  lp.Q.value=3;
+  g.gain.setValueAtTime(0,t);
+  g.gain.linearRampToValueAtTime(.32+.26*Math.exp(-depth*.009),t+.24);
+  g.gain.exponentialRampToValueAtTime(.0001,t+3.1);
+  rainBed.src.connect(lp);lp.connect(g);g.connect(master);
+  setTimeout(()=>{rainBed.src.disconnect(lp);lp.disconnect();g.disconnect();},3600);
+}
 function event(e) { if (!c) return;
+  if(e.t==='thunder')return thunder(e.depth);
   if (e.t === 'answer') {
     blip(246,196,1.36,.022);
     blip(369,294,1.13,.012,.065);
@@ -72,7 +131,7 @@ function event(e) { if (!c) return;
   else if (e.t === 'boost') blip(e.on ? 300 : 460, e.on ? 620 : 240, 0.09, 0.05);
   else if (e.t === 'zone') { blip(520, 520, 0.18, 0.04); blip(780, 780, 0.3, 0.035, 0.12); } }
 G.DiveAudio = {
-  start, event,
+  start, event, weather,
   toggle() { if (!volume) { volume = 20; on = true; } else on = !on; update(); return on; },
   setVolume(v) {
     if (!Number.isFinite(v)) return;

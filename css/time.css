@@ -27,7 +27,6 @@
 #timePanel button[aria-pressed=true]{border-color:#8aded7;color:#aaffef;background:#1a4148}
 .dayHead,#daySpeed,#skies,.marks{display:flex;align-items:center}
 .dayHead{gap:16px;margin-bottom:12px}
-.dayHead strong{font-size:15px;font-weight:560;letter-spacing:.16em}
 #dialHour{color:#ffe2a1;font-size:17px}
 #timePanel #closeTime{margin-left:auto;border:1px solid #8ec4d75e;color:#b6dce8;font-size:19px;width:30px;height:30px;border-radius:50%;line-height:1}
 #skies{gap:6px}
@@ -76,9 +75,39 @@ body.touch #frame.band #perf{top:calc(2% + 36px)}
   #seaStatus{margin-top:4px}
 }
 @media(orientation:portrait){
-  #studio:has(#timePanel:not([hidden])) aside{visibility:hidden}
+  #studio:has(#timePanel:not([hidden])) :is(aside,#photoHint),
+  body.touch:has(>#timePanel:not([hidden])) #frame.band :is(#lab,#fxBtn,#clean,#fsBtn,nav,#read){visibility:hidden}
   #studio #timePanel{padding:8px}
   #studio #skies i{height:32px}
   #studio .dayHead,#studio .marks{margin-bottom:5px}
   #studio #seaStatus{margin-top:3px}
+}
+/* The weather controls share the same slot as the clock, including in the finder. */
+#timePanel [hidden]{display:none!important}
+#timePanel .dayHead{gap:6px}
+#timePanel .dayHead button:not(#closeTime){font-weight:600;letter-spacing:.06em;padding:5px 12px;min-height:31px}
+#dialHour{margin-left:10px}
+#weatherPresets,#weatherTools{display:flex;gap:6px}
+#weatherPresets button,#weatherTools button{flex:1;overflow:hidden;padding-bottom:6px;border-color:#78a7bf50}
+#weatherTools button{height:35px;padding:0;font-size:12px}
+#timePanel #fireFlash{color:#ffdc98;border-color:#fdd58d94}
+#timePanel #fireFlash:disabled{opacity:.38;cursor:default}
+#timePanel #frontTrack{height:2px;background:#5d96b050;margin:14px 0}
+#frontTrack i{display:block;height:100%;background:#83f1e8;transform-origin:left}
+#weatherStatus{text-align:center;font-size:11px;color:#a7cad9;margin-top:9px}
+#weatherPresets i{height:44px;display:block;position:relative;overflow:hidden;margin-bottom:5px;background:linear-gradient(#24405f,#a9d7df 64%,#407690 65%,#091c30)}
+#weatherPresets i:after{content:"";position:absolute;inset:65% 0 0;background:repeating-linear-gradient(175deg,#95d8ec55 0 1px,transparent 1px 4px)}
+#weatherPresets [data-weather=clear] i{background:radial-gradient(circle at 50% 35%,white 5px,#fff4af88 6px,transparent 17px),linear-gradient(#107ac6,#94ecff 64%,#19a6b3 65%,#022e55)}
+#weatherPresets button:not(:first-child) i:before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 42% 33% at 21% 6%,#283953 58%,transparent 61%),radial-gradient(ellipse 48% 52% at 70% 3%,#344a6b 59%,transparent 62%),radial-gradient(ellipse 78% 46% at 43% 0,#5b829e 86%,transparent 91%)}
+#weatherPresets [data-weather=rain] i{background:repeating-linear-gradient(117deg,transparent 0 5px,#ceefff66 5px 6px) top/100% 65% no-repeat,linear-gradient(#112d54,#6395ad 64%,#224462 65%,#081c2f)}
+#weatherPresets [data-weather=storm] i{background:radial-gradient(ellipse at 50% 44%,#99dfff,transparent 50%),linear-gradient(#292446,#615799 64%,#234285 65%,#050c2a)}
+#weatherPresets [data-weather=storm] i:after{inset:9% 0 0;clip-path:polygon(54% 0,38% 38%,51% 35%,40% 71%,67% 22%,53% 26%,63% 0);background:white}
+#timeOpen i,#lensTime i{position:relative}
+:is(#lensTime,#timeOpen):is([data-front=cloud],[data-front=rain],[data-front=storm]) i:before{content:"";position:absolute;background:#b4d4e3;width:13px;height:6px;bottom:0;left:1px;border-radius:6px;box-shadow:2px -3px 0 -1px #b4d4e3}
+:is(#timeOpen,#lensTime)[data-front=rain] i:after{content:"";position:absolute;inset:13px 1px -5px 4px;background:repeating-linear-gradient(110deg,#74e8ff 0 1px,transparent 1px 3px)}
+:is(#timeOpen,#lensTime)[data-front=storm] i:after{content:"";position:absolute;width:8px;height:11px;top:7px;left:6px;background:#ffdc8b;clip-path:polygon(55% 0,0 56%,45% 46%,20% 100%,100% 29%,57% 34%,90% 0)}
+@media(max-height:500px),(orientation:portrait){
+  #weatherPresets i{height:34px}
+  #timePanel #frontTrack{margin:9px 0}
+  #weatherStatus{margin-top:5px}
 }

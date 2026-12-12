@@ -3,7 +3,7 @@
 function waterLight(T, material, make, pass, noise, bio,sky) {
   const slot=value=>({value});
   const u={
-    ...bio.u,seaRay:sky.seaRay,seaLife:sky.seaLife,depthMap:slot(null), noise, eye:slot(new T.Vector3()), size:slot(new T.Vector2()),
+    ...bio.u,storm:sky.storm,seaRay:sky.seaRay,seaLife:sky.seaLife,depthMap:slot(null), noise, eye:slot(new T.Vector3()), size:slot(new T.Vector2()),
     lamp:slot(new T.Vector3()), axis:slot(new T.Vector3()), lampPower:slot(0),
     lightVP:slot(new T.Matrix4()), lampZ:slot(null), shadows:slot(false),
     time:slot(0), steps:slot(24), dye:slot(null), live:slot(false),
@@ -18,7 +18,7 @@ function waterLight(T, material, make, pass, noise, bio,sky) {
     uniform mat4 lightVP;
     uniform vec3 eye,lamp,axis; uniform vec4 sources[6];
     uniform vec2 size;
-    uniform vec4 seaRay,seaLife;
+    uniform vec4 seaRay,seaLife,storm;
     uniform float lampPower,time,flash,bellLight;
     uniform bool shadows,live;
     uniform int steps;
@@ -61,6 +61,13 @@ function waterLight(T, material, make, pass, noise, bio,sky) {
         energy=mix(.93,.68+core*.8+stripe*.55,weight);
         track=.22*core+.29*stripe;
       }
+      float sheet=0.;
+      if(storm.x>0.){
+        float x=plane.x+plane.y*seaRay.w;
+        float cloud=texture2D(noise,vec2(x*.00163-time*.012,.21)).r;
+        energy*=mix(1.,.34+.92*smoothstep(.36,.68,cloud),storm.x);
+        sheet=storm.w*(.19+1.12*exp(-abs(x-246.)*.019)+.38*cloud);
+      }
       for(int i=0;i<28;i++){
         if(i>=steps)break;
         float d=72.+ds*(float(i)+.25+.5*h);
@@ -76,6 +83,7 @@ function waterLight(T, material, make, pass, noise, bio,sky) {
             k+=track*exp(.012*p.y)*(.56+.42*sin(time*.82+p.z*.026));
             beam=mix(beam,vec3(.09,.31,.53),smoothstep(65.,420.,-p.y)*.72);
           }
+          beam+=vec3(.63,1.09,2.01)*sheet;
           ins+=beam*k*1.86;
         }
         vec3 r=p-lamp;

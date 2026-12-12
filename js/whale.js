@@ -3,7 +3,7 @@ function createWhale(T,S,Z,wake){
   const root=new T.Group(),pod=new T.Group();
   S.scene.add(root); root.add(pod);
   const rand=Z.mulberry(7162),PI=Math.PI,tau=2*PI;
-  const slot=value=>({value}),u={seaLife:S.SU.seaLife,seaRay:S.SU.seaRay,clock:slot(0),age:slot(-10),dim:slot(0),noise:S.SU.tNoise,
+  const slot=value=>({value}),u={storm:S.SU.storm,seaLife:S.SU.seaLife,seaRay:S.SU.seaRay,clock:slot(0),age:slot(-10),dim:slot(0),noise:S.SU.tNoise,
     light:slot(new T.Vector3()),height:slot(240),song:slot(0)};
   buildVault(T,root,u,Z,wake,S.garden);
   const clamp=x=>Math.max(0,Math.min(1,x));
@@ -97,7 +97,7 @@ function createWhale(T,S,Z,wake){
     }`,
     fragmentShader:warp+`
       uniform sampler2D noise;
-      uniform vec4 seaLife;
+      uniform vec4 seaLife,storm;
       varying vec4 tag;
       varying vec3 local,N,V,pos;
       float line(float x,float w){return 1.-smoothstep(w,w+max(.003,fwidth(x)),abs(x));}
@@ -143,6 +143,9 @@ function createWhale(T,S,Z,wake){
         c+=vec3(.05,1.12,1.64)*stripe*(.49+small*.44);
         c+=vec3(.26,.065,.62)*(.19+fire)*glint*.4;
         c+=mix(vec3(.44,.12,.78),vec3(.14,1.04,1.48),key)*rim*(.47+.37*glint);
+        // Let the backlight cut a crisp dorsal edge without losing the star organs.
+        vec3 edge=vec3(.56,1.23,2.08)*rim*(.14+key*key*2.4);
+        c=mix(c,c*.21+edge+vec3(.05,.24,.59)*stripe,storm.w);
         c+=vec3(1.9,.58,.132)*flash*(.09+stripe+fire*.55+rim*.4);
         gl_FragColor=vec4(c,1.);
       }`});

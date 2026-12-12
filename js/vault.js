@@ -33,6 +33,17 @@ function buildVault(T,root,u,Z,wake,garden){
       c*=1.-seaLife.z*.49;
       c+=deepRay(vec3(.018,.54,.72))*sun*(.05+dust*.76+ray*ray*1.05);
       c+=vec3(.25,.033,.22)*(1.+1.4*song)*exp(-length(q-vec2(-241.,-85.))*.006)*fog;
+      if(storm.x>0.){
+        float shade=n(vec2(x*.0016-clock*.012,.21));
+        c*=1.-storm.x*(.56-.57*shade);
+        c+=vec3(.075,.024,.17)*storm.y*fog;
+        // Fan of refracted light behind the animal, occluded by basalt and skin.
+        float blade=(q.x-.39*q.y+92.)/(1.-clamp(q.y*.00107,-.65,.59));
+        float field=n(vec2(.014*blade+.27*mist,clock*.022));
+        float streak=pow(field,3.)+exp(-abs(blade)*.044)+.49*exp(-abs(blade+71.)*.082);
+        float glow=exp(-abs(blade)*.0039)*smoothstep(-418.,264.,q.y);
+        c+=vec3(.54,1.18,2.47)*storm.w*glow*(.33+.6*fog+field+streak*2.5);
+      }
       for(int i=0;i<3;i++){
         float j=float(i),k=q.x-q.y*.09+j*86.;
         float r=n(vec2(floor(k*.033)*.041,.26*j));
