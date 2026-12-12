@@ -20,13 +20,14 @@ function shoalModel(Z){
       x:0,y:0,z:0,vx:0,vy:0,vz:0,ax:0,ay:0,az:0,home:0,
       side:0,age:8,flash:0,split:0,alert:0,pending:false});
   }
+  let lift=0;
   let time=0,ping=-10,reached=0,played=0,lastNote=-10,sourceX=0,sourceY=0,cx=0,cy=0;
   function pulse(x,y,camera){
     sourceX=x;sourceY=y;cx=camera.x;cy=camera.y;ping=time;reached=played=0;
     for(const f of fish)f.pending=true;
   }
   function start(){
-    time=0;ping=lastNote=-10;reached=played=0;
+    time=0;lift=0;ping=lastNote=-10;reached=played=0;
     for(const f of fish){
       f.pending=false;f.age=8;f.flash=f.alert=f.split=f.side=0;
       guide(f,true);
@@ -40,7 +41,7 @@ function shoalModel(Z){
     const x=1551+191*s+15*f.depth*s;
     const z=-62+81*c+19*f.depth*c;
     const wave=(x-1550)*.022+time*.67;
-    const h=-846-8*c+16*Math.sin(wave)+7*Math.sin(angle*2-time*.37);
+    const h=-846+lift*(17+5*Math.sin(wave))-8*c+16*Math.sin(wave)+7*Math.sin(angle*2-time*.37);
     const y=h+f.lane*(9+4*Math.cos(angle*3-time*.51))+2.5*Math.sin(f.phase+2.3*time);
     f.home=h;
     if(first){
@@ -73,7 +74,8 @@ function shoalModel(Z){
     }
     if(n){const k=2.4/n;f.ax+=wx*k;f.ay+=wy*k;f.az+=wz*k;}
   }
-  function step(p,body,audio){
+  function step(p,body,audio,night=0){
+    lift+=(night-lift)*(1-Math.exp(-dt*.83));
     time+=dt;
     buckets.fill(-1);
     for(let i=0;i<count;i++){
@@ -186,10 +188,11 @@ function createShoal(T,S,Z,flowRect){
     attrs[key]=new T.InstancedBufferAttribute(new Float32Array(fish.length*4),4);
     attrs[key].setUsage(T.DynamicDrawUsage);
   }
-  const shared={clock:{value:0},flowRect,tide:{value:null},moving:{value:false},intensity:{value:1}};
+  const shared={seaLife:S.SU.seaLife,clock:{value:0},flowRect,tide:{value:null},moving:{value:false},intensity:{value:1}};
   const common=Z.fieldUV+`
     attribute vec4 loc,speed,light;
     uniform float clock,intensity;
+    uniform vec4 seaLife;
     uniform bool moving;
     uniform sampler2D tide;
     varying vec3 color;
@@ -216,6 +219,11 @@ function createShoal(T,S,Z,flowRect){
         .5+.5*cos(.022*p.x+.85*clock+phase*.33));
       vec3 reply=mix(vec3(1.27,.32,.75),vec3(1.68,.81,.16),step(0.,bank));
       float strength=(.34+.66*nearby)*(.9+.39*gleam+.36*glint+.34*flash);
+      float chase=pow(.5+.5*sin(.048*p.x+.026*p.z-clock*2.2+phase*.28),5.);
+      emerald=mix(emerald,vec3(.92,.57,1.7),seaLife.x*.48);
+      emerald=mix(emerald,mix(vec3(1.12,.23,.65),vec3(1.58,.81,.21),gleam),seaLife.y*.84);
+      emerald=mix(emerald,mix(vec3(.15,.27,1.42),vec3(.23,1.72,1.39),chase),seaLife.z*(1.-seaLife.y));
+      strength*=1.+seaLife.z*(chase*.42-.13)*(1.-min(1.,flash));
       vec3 hue=mix(emerald,reply,min(1.,flash*1.62));
       hue=mix(hue,vec3(.78,.94,1.19),max(surge*.59,merge*.82));
       vec3 glow=hue*strength*intensity;

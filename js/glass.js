@@ -1,16 +1,17 @@
 // 玻璃の鼓動 — isolated, premultiplied layer for the large medusa.
 // Scene depth still cuts out the diver and the foreground rock at the native dot scale.
-function glassMedusa(T,pmat,mkRT,pass){
+function glassMedusa(T,pmat,mkRT,pass,seaLife){
   const scene=new T.Scene(),root=new T.Group();
   scene.add(root);
   const slot=value=>({value});
   const U={
-    optics:slot(false),mag:slot(1),clock:slot(0),stroke:slot(0),beat:slot(0),arrival:slot(-10),diffuseBell:slot(true),
+    seaLife,optics:slot(false),mag:slot(1),clock:slot(0),stroke:slot(0),beat:slot(0),arrival:slot(-10),diffuseBell:slot(true),
     zScene:slot(null),pixels:slot(new T.Vector2()),beam:slot(new T.Vector3()),
     lamp:slot(new T.Vector3()),power:slot(0),history:slot(null),follow:slot(false)
   };
   const shared=`
     uniform float clock,stroke,beat,arrival;
+    uniform vec4 seaLife;
     uniform bool optics;
     const float TAU=6.28318530718;
     float gauss(float x){return exp(-x*x);}
@@ -152,6 +153,10 @@ function glassMedusa(T,pmat,mkRT,pass){
       float ribbon=glint*(.14+.86*broken)*smoothstep(-.13,.43,reflected.y);
       float sky=smoothstep(-.24,.71,reflected.y);
       vec3 sheen=mix(vec3(.71,.12,.52),vec3(.38,.94,1.2),sky);
+      float chase=pow(.5+.5*cos(8.*a-2.1*clock+.7*sin(16.*a)),4.);
+      sheen+=vec3(.9,.49,.075)*(seaLife.x*.6+seaLife.y);
+      col+=seaLife.z*(.25+chase)*vec3(.66,.07,.93)*(ribbon+fres*.76);
+      col+=vec3(.8,.16,.06)*seaLife.y*(.48*rim+.41*ribbon);
       col*=mix(.90,1.,rim);
       col+=sheen*(.68*fres+1.36*ribbon)*mix(1.,.2,lining);
       col+=vec3(.21,.64,.93)*gauss((nv-.25-.03*sin(a*16.))*22.)*(.2+.8*sky);
@@ -214,6 +219,7 @@ function glassMedusa(T,pmat,mkRT,pass){
       float filament=pow(.5+.5*cos(st.x*24.*TAU+sin(st.y*18.)),4.);
       vec3 c=mix(vec3(.34,.02,.19),vec3(1.64,.91,.51),pow(k,2.));
       c+=vec3(.74,.42,.16)*filament;
+      c=mix(c,vec3(.41,.96,1.49)*(.28+1.7*k*k+filament),seaLife.z);
       emit(c*(.47+.14*beat+wave(.06)),.29);
     }`);
   const lobes=new T.PlaneGeometry(1,1,48,12);
@@ -357,10 +363,13 @@ function glassMedusa(T,pmat,mkRT,pass){
     varying vec3 strand;
     void main(){
       float id=strand.x,f=strand.z;
-      float bright=wave(.82+f*1.34);
+      float chase=pow(.5+.5*cos(f*18.-clock*3.+.61*id),7.);
+      float bright=wave(.82+f*1.34)+seaLife.z*(.16+.78*chase);
       float fade=(1.-smoothstep(.52,1.,f))*(1.-.36*f);
       float hot=step(.86,fract(id*.618));
       vec3 tint=mix(vec3(.059,.64,.95),vec3(.94,.31,.32),hot);
+      tint=mix(tint,vec3(.99,.46,.11),seaLife.y*(.35+.65*hot));
+      tint=mix(tint,vec3(.79,.36,1.34),seaLife.z*(.33+.53*hot));
       if(id<8.){
         float hem=pow(abs(strand.y*2.-1.),3.);
         float phase=46.*f+2.*id-clock*2.;
@@ -384,7 +393,7 @@ function glassMedusa(T,pmat,mkRT,pass){
     const arrival=age-Math.hypot(origin.x-x,origin.y-y-15)/125;
     const stroke=Math.min(1,Math.pow(.5+.5*beat,1.65)+.22*Math.exp(-((arrival-.31)**2)*18));
     const jet=stroke*Math.max(0,-Math.sin(phase))*1.65;
-    const light=.54+.53*stroke+.58*Math.exp(-((arrival-.52)**2)*7);
+    const light=(1.+.28*seaLife.value.z)*.54+.53*stroke+.58*Math.exp(-((arrival-.52)**2)*7);
     return {t,beat,x,y,z:-66,arrival,stroke,jet,light};
   }
   let target,scratch,lensTarget,read,write,last=-1;

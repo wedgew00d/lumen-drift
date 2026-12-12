@@ -3,17 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-<title>LUMEN DRIFT — 深海写真館 v0.14.0</title>
+<title>LUMEN DRIFT — 海の時間 v0.15.0</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="css/style.css?v=0.14.0">
-<link rel="stylesheet" href="css/photo.css?v=0.14.0">
-<link rel="stylesheet" href="css/journal.css?v=0.14.0">
+<link rel="stylesheet" href="css/style.css?v=0.15.0">
+<link rel="stylesheet" href="css/photo.css?v=0.15.0">
+<link rel="stylesheet" href="css/journal.css?v=0.15.0">
+<link rel="stylesheet" href="css/time.css?v=0.15.0">
 </head>
 <body>
 <div id="frame">
   <div id="view"><canvas id="c"></canvas></div>
   <canvas id="hud"></canvas>
-  <div id="ver"></div><div id="brand"><i></i>LUMEN DRIFT<small>深海写真館　v0.14.0</small></div>
+  <div id="ver"></div><div id="brand"><i></i>LUMEN DRIFT<small>海の時間　v0.15.0</small></div>
 <button id="perf" aria-expanded="false" title="フレーム間隔と流体の計算範囲を表示（L）">
   <b id="rate">— FPS</b><span>出力 <strong id="outRes"></strong></span><span>内部 <strong id="baseRes"></strong></span>
   <small id="timings" hidden>描画間隔（直近2秒）<br><strong id="intervals"></strong><br><strong id="cells"></strong></small>
@@ -27,6 +28,7 @@
     手帳<span> Z</span>
   </button>
   <button id="photoOpen" aria-label="撮影" title="深海写真館（8）" aria-haspopup="dialog"><svg><use href="#icoCamera"/></svg><span>撮影</span></button>
+  <button id="timeOpen" aria-expanded="false" aria-controls="timePanel" title="海の時間（[ / ] で切り替え）"><i aria-hidden="true"></i><span>海の時間</span><b>12:00</b></button>
   </div>
   <button id="fxBtn">演出：ON</button>
   <button id="fsBtn">全画面：OFF</button>
@@ -50,6 +52,26 @@
     </div>
   </div>
   <div id="bar">WASD　遊泳　　Space　加速　　F　灯　　Q　光波　　C　観察　　0　群泳　　O　海底　　1 – 7　水域　　Z　手帳　　8　撮影　　R　停止　　M　消音　　H　表示</div>
+</div>
+<div id="timePanel" role="group" aria-label="海の時間" hidden>
+  <div class="dayHead"><strong>海の時間</strong><output for="timeSlider" id="dialHour"></output>
+    <button id="closeTime" aria-label="時刻設定を閉じる">×</button>
+  </div>
+  <div id="skies">
+    <button data-sky="0"><i></i>朝焼け</button>
+    <button data-sky="1"><i></i>真昼</button>
+    <button data-sky="2"><i></i>夕暮れ</button>
+    <button data-sky="3"><i></i>月夜</button>
+  </div>
+  <input id="timeSlider" type="range" min="0" max="1439" step="1" value="720" aria-label="海の時刻">
+  <div class="marks" aria-hidden="true"><span>0</span><span>6</span><span>12</span><span>18</span><span>24</span></div>
+  <div id="daySpeed">
+    <button data-cycle="fixed">固定</button>
+    <button data-cycle="auto">自動</button>
+    <button data-cycle="fast">早送り</button>
+    <button data-cycle="classic" title="v0.14.0の照明">旧照明</button>
+  </div>
+  <div id="seaStatus"></div>
 </div>
 <dialog id="journal" aria-label="潜航手帳">
   <div class="folio">
@@ -116,6 +138,7 @@
   <header>
     <h2><svg><use href="#icoCamera"/></svg>深海写真館</h2>
     <div class="diveMeta"><span id="photoZone"></span><b id="photoDepth"></b></div>
+    <button id="lensTime" aria-expanded="false" aria-controls="timePanel" title="海の時間（[ / ] で切り替え）"><i aria-hidden="true"></i><b>12:00</b></button>
     <button id="gridToggle" aria-label="三分割線" aria-pressed="false" title="三分割線（G）"><svg><use href="#icoGrid"/></svg></button>
     <button class="closePhoto" id="endPhoto" aria-label="撮影を終了" title="遊泳に戻る（Esc）"><svg><use href="#icoClose"/></svg></button>
   </header>
@@ -188,36 +211,39 @@
   addEventListener('load', function () { setTimeout(function () { fail('起動が終わりませんでした。再読みこみしてください。'); }, 4000); });
 })();
 </script>
-<script src="lib/three.min.js?v=0.14.0"></script>
-<script src="js/sim.js?v=0.14.0"></script>
-<script src="js/audio.js?v=0.14.0"></script>
-<script src="js/diver.js?v=0.14.0"></script>
-<script src="js/biolight.js?v=0.14.0"></script>
-<script src="js/terrain.js?v=0.14.0"></script>
-<script src="js/grotto.js?v=0.14.0"></script>
-<script src="js/stage.js?v=0.14.0"></script>
-<script src="js/fx.js?v=0.14.0"></script>
-<script src="js/hud.js?v=0.14.0"></script>
-<script src="js/current.js?v=0.14.0"></script>
-<script src="js/glass.js?v=0.14.0"></script>
-<script src="js/bell.js?v=0.14.0"></script>
-<script src="js/surface.js?v=0.14.0"></script>
-<script src="js/water.js?v=0.14.0"></script>
-<script src="js/rift.js?v=0.14.0"></script>
-<script src="js/wake.js?v=0.14.0"></script>
-<script src="js/garden.js?v=0.14.0"></script>
-<script src="js/vault.js?v=0.14.0"></script>
-<script src="js/shoal.js?v=0.14.0"></script>
-<script src="js/whale.js?v=0.14.0"></script>
-<script src="js/vents.js?v=0.14.0"></script>
-<script src="js/geode.js?v=0.14.0"></script>
-<script src="js/nautilus.js?v=0.14.0"></script>
-<script src="js/logbook.js?v=0.14.0"></script>
-<script src="js/chart.js?v=0.14.0"></script>
-<script src="js/specimens.js?v=0.14.0"></script>
-<script src="js/journal.js?v=0.14.0"></script>
-<script src="js/album.js?v=0.14.0"></script>
-<script src="js/studio.js?v=0.14.0"></script>
-<script src="js/main.js?v=0.14.0"></script>
+<script src="lib/three.min.js?v=0.15.0"></script>
+<script src="js/sim.js?v=0.15.0"></script>
+<script src="js/audio.js?v=0.15.0"></script>
+<script src="js/diver.js?v=0.15.0"></script>
+<script src="js/biolight.js?v=0.15.0"></script>
+<script src="js/terrain.js?v=0.15.0"></script>
+<script src="js/grotto.js?v=0.15.0"></script>
+<script src="js/stage.js?v=0.15.0"></script>
+<script src="js/fx.js?v=0.15.0"></script>
+<script src="js/hud.js?v=0.15.0"></script>
+<script src="js/current.js?v=0.15.0"></script>
+<script src="js/glass.js?v=0.15.0"></script>
+<script src="js/bell.js?v=0.15.0"></script>
+<script src="js/surface.js?v=0.15.0"></script>
+<script src="js/water.js?v=0.15.0"></script>
+<script src="js/rift.js?v=0.15.0"></script>
+<script src="js/wake.js?v=0.15.0"></script>
+<script src="js/garden.js?v=0.15.0"></script>
+<script src="js/vault.js?v=0.15.0"></script>
+<script src="js/shoal.js?v=0.15.0"></script>
+<script src="js/whale.js?v=0.15.0"></script>
+<script src="js/vents.js?v=0.15.0"></script>
+<script src="js/geode.js?v=0.15.0"></script>
+<script src="js/nautilus.js?v=0.15.0"></script>
+<script src="js/logbook.js?v=0.15.0"></script>
+<script src="js/chart.js?v=0.15.0"></script>
+<script src="js/specimens.js?v=0.15.0"></script>
+<script src="js/journal.js?v=0.15.0"></script>
+<script src="js/album.js?v=0.15.0"></script>
+<script src="js/studio.js?v=0.15.0"></script>
+<script src="js/day.js?v=0.15.0"></script>
+<script src="js/sky.js?v=0.15.0"></script>
+<script src="js/dial.js?v=0.15.0"></script>
+<script src="js/main.js?v=0.15.0"></script>
 </body>
 </html>

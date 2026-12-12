@@ -16,6 +16,7 @@ function buildVault(T,root,u,Z,wake,garden){
   }
   mesh(new T.PlaneGeometry(1970,1400),`
     varying vec3 p;
+    ${deepSkyGLSL}
     uniform float clock,song,dim;
     uniform sampler2D noise;
     float n(vec2 q){return texture2D(noise,q).r;}
@@ -23,13 +24,14 @@ function buildVault(T,root,u,Z,wake,garden){
       vec2 q=p.xy-vec2(1550.,-800.);
       float mist=n(q*.0018+vec2(.004*clock,0.));
       float fog=n(q*.0043);
-      float x=(q.x-.57*q.y-36.)/(1.-clamp(q.y*.0011,-.5,.54));
+      float x=(q.x-slant(.57)*q.y-36.)/(1.-clamp(q.y*.0011,-.5,.54));
       float sun=exp(-abs(x)*.006)*smoothstep(-376.,325.,q.y);
       float dust=n(vec2(x*.005,.03*clock));
       float ray=n(vec2(.021*x+mist*.14,.012*clock));
       vec3 c=mix(vec3(.014,.017,.094),vec3(.066,.091,.29),mist);
       c+=vec3(.008,.19,.42)*exp(-length(q*vec2(.81,1.))*.003)*(mist+fog+.6);
-      c+=vec3(.018,.54,.72)*sun*(.05+dust*.76+ray*ray*1.05);
+      c*=1.-seaLife.z*.49;
+      c+=deepRay(vec3(.018,.54,.72))*sun*(.05+dust*.76+ray*ray*1.05);
       c+=vec3(.25,.033,.22)*(1.+1.4*song)*exp(-length(q-vec2(-241.,-85.))*.006)*fog;
       for(int i=0;i<3;i++){
         float j=float(i),k=q.x-q.y*.09+j*86.;

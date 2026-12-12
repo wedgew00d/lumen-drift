@@ -6,7 +6,7 @@ function createVents(T,S,Z,flowRect){
   const jets=mouths.map(([x,y])=>new T.Vector4(x,y,0,0));
   const slot=value=>({value});
   const lens={hotWater:slot(false),outlet:slot(jets)};
-  const u={...lens,clock:S.SU.uTime,cam:S.SU.uCam,noise:S.SU.tNoise,flowRect,
+  const u={...lens,seaLife:S.SU.seaLife,seaRay:S.SU.seaRay,clock:S.SU.uTime,cam:S.SU.uCam,noise:S.SU.tNoise,flowRect,
     tide:slot(null),moving:slot(false),heat:slot(new T.Vector3()),height:slot(216),
     arrival:slot(new T.Vector3(-10,-10,-10))};
   S.scene.add(group);group.add(clouds);
@@ -29,6 +29,7 @@ function createVents(T,S,Z,flowRect){
       return offset;
     }`;
   const common=`
+    ${deepSkyGLSL}
     uniform sampler2D noise;
     uniform float clock;
     uniform vec3 cam,heat,arrival;
@@ -76,13 +77,14 @@ function createVents(T,S,Z,flowRect){
       vec2 q=p-vec2(2260.,-865.);
       float nebula=n(.0014*q+vec2(.006*clock,.0));
       float mist=n(.004*q+vec2(.002*clock,-.018*clock));
-      float l=q.x+.61*q.y-22.+nebula*25.;
+      float l=q.x+slant(.61)*q.y-22.+nebula*25.;
       float beam=exp(-abs(l)*.0065)*smoothstep(-280.,260.,q.y);
       float shafts=n(vec2(.006*l,.06+.012*clock))+.29*n(vec2(.033*l,.008*clock));
       float glow=exp(-length(q*vec2(.0028,.004)));
       vec3 c=mix(vec3(.018,.013,.063),vec3(.08,.17,.28),nebula);
       c+=vec3(.003,.42,.49)*glow*(.8+mist);
-      c+=vec3(.085,.91,.83)*beam*(.06+shafts*shafts*1.12);
+      c*=1.-seaLife.z*.46;
+      c+=deepRay(vec3(.085,.91,.83))*beam*(.06+shafts*shafts*1.12);
       c+=vec3(.19,.026,.13)*exp(-abs(q.x-371.)*.006)*mist;
       for(int i=0;i<3;i++){
         float j=float(i);
@@ -364,7 +366,7 @@ function createVents(T,S,Z,flowRect){
         p.x+=dir*t*2.-retract*(position.x-base.x);
         p.y-=tip*retract;
         color=mix(vec3(1.54,.055,.092),vec3(1.5,.48,.31),t*t);
-        color+=vec3(.13,.048,.17)*warm+.46*heat[i];
+        color+=vec3(.64,.16,.32)*seaLife.z*warm+vec3(.13,.048,.17)*warm+.46*heat[i];
       }
       side=trait.x;
       gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);

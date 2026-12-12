@@ -150,7 +150,7 @@ function createStudio(engine){
     if(busy||!shooting||album.active)return;
     busy=true;rate(0);
     const at=Date.now(),id=at.toString(36)+'-'+(++order)+'-'+Math.random().toString(36).slice(2,8);
-    const shot={...state};
+    const shot={...state,sea:engine.seaTime()};
     $('shutter').disabled=true;
     notice('撮影中…',0);
     try{
@@ -215,5 +215,5 @@ function createStudio(engine){
       case 'Period':advance();break;
     }
   },true);
-  return {open,close,album,get active(){return shooting;},get speed(){return speed;}};
+  return {open,close,album,invalidate(){changed=true;},get active(){return shooting;},get speed(){return speed;}};
 }

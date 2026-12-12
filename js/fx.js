@@ -151,16 +151,16 @@ function build(THREE, S, Diver, Sim) {
   // ---- ダイバーの板（night-street の主人公の板と同じ。太陽の分を1つ足した） ----
   const mkTex = () => { const t = new THREE.DataTexture(new Uint8Array(Diver.SW * Diver.SH * 4), Diver.SW, Diver.SH, THREE.RGBAFormat); t.magFilter = t.minFilter = THREE.NearestFilter; return t; };
   const tA = mkTex(), tB = mkTex();
-  const heroU = Object.assign({ tA: { value: tA }, tB: { value: tB }, bioStart: { value:S.lights.length }, uModel: { value: new THREE.Matrix4() }, uAmb: { value: S.ambient }, uRim: { value: 1 }, uEmit: { value: 1.3 }, uSee: { value: 0 } }, U);
+  const heroU = Object.assign({ seaLife:SU.seaLife,seaRay:SU.seaRay,tA: { value: tA }, tB: { value: tB }, bioStart: { value:S.lights.length }, uModel: { value: new THREE.Matrix4() }, uAmb: { value: S.ambient }, uRim: { value: 1 }, uEmit: { value: 1.3 }, uSee: { value: 0 } }, U);
   const hero = new THREE.Mesh(new THREE.PlaneGeometry(Diver.SW, Diver.SH), new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: heroU,
     vertexShader: `uniform mat4 uModel; varying vec3 vW; varying vec2 vUv; void main(){ vUv = vec2(uv.x, 1.0 - uv.y); vW = (uModel * vec4(position, 1.0)).xyz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-    fragmentShader: `varying vec3 vW; varying vec2 vUv; uniform sampler2D tA, tB; uniform vec3 uAmb, uSun; uniform int bioStart; uniform float uRim, uEmit, uSee; ${LIGHTS}
+    fragmentShader: `varying vec3 vW; varying vec2 vUv; uniform vec4 seaLife,seaRay; uniform sampler2D tA, tB; uniform vec3 uAmb, uSun; uniform int bioStart; uniform float uRim, uEmit, uSee; ${LIGHTS}
       void main(){ vec4 a = texture2D(tA, vUv); if (a.a < 0.2) discard; vec4 b = texture2D(tB, vUv);
         if (b.b > 0.5) { gl_FragColor = vec4(a.rgb * uEmit, 1.0); return; }
         vec2 nxy = b.rg * 2.0 - 1.0; float e = b.a;
         vec3 N = normalize(vec3(nxy * 1.5, 1.0 - e * 0.7));
         float al = dot(a.rgb, vec3(0.3, 0.59, 0.11)); a.rgb += uSee * vec3(0.03, 0.055, 0.11) * (1.0 - smoothstep(0.1, 0.35, al));
-        float top = max(nxy.y, 0.0) * e;                                         // 太陽：上を向いた縁だけ明るくする
+        float top = max(mix(nxy.y,dot(nxy,normalize(vec2(-seaRay.w,1.))),seaLife.w),0.)*e;                                         // 太陽：上を向いた縁だけ明るくする
         vec3 sum = uAmb * 1.9 + uSun * (0.35 + top * 1.3), sheen = uSun * top * uRim * 0.8, tot = uAmb + uSun * 0.5; vec3 L;
         for (int i = 0; i < NL; i++) { vec3 c = lightAt(vW, i, L);
           float lam = max(dot(N, L), 0.0) * 0.8 + max(L.z, 0.0) * 0.18 + 0.2;
@@ -171,6 +171,9 @@ function build(THREE, S, Diver, Sim) {
             sheen += c * (rim*1.42+.17*e) * uRim;
           }
           sum += c * (lam + rim * 1.15 * uRim); sheen += c * rim * uRim; tot += c; }
+        float edgeLight=seaLife.z+.48*seaLife.y+.2*seaLife.x;
+        sheen+=vec3(.18,.73,1.24)*edgeLight*(.28*e+top)*uRim;
+        sum+=vec3(.16,.31,.42)*edgeLight;
         float have = dot(sheen, vec3(0.3, 0.59, 0.11)), tl = max(dot(tot, vec3(0.3, 0.59, 0.11)), 0.001);
         sheen += tot / tl * max(uSee * 0.42 - have, 0.0) * e;
         gl_FragColor = vec4(a.rgb * sum + (a.rgb * 0.35 + 0.16) * sheen * 0.55, 1.0); }` }));

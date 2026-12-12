@@ -2,7 +2,7 @@
 function createGrotto(T,S,Z){
   const group=new T.Group(),rnd=Z.mulberry(26871),TAU=Math.PI*2;
   S.scene.add(group);
-  const u={clock:S.SU.uTime,noise:S.SU.tNoise,age:{value:-10},origin:{value:new T.Vector2()},
+  const u={seaLife:S.SU.seaLife,seaRay:S.SU.seaRay,clock:S.SU.uTime,noise:S.SU.tNoise,age:{value:-10},origin:{value:new T.Vector2()},
     height:{value:240},glow:S.terrain.reply};
   function layer(geo,vs,fs,options={}){
     const mesh=new T.Mesh(geo,new T.ShaderMaterial({
@@ -21,6 +21,7 @@ function createGrotto(T,S,Z){
   layer(new T.PlaneGeometry(718,640),worldVS,`
     varying vec3 P;
     uniform sampler2D noise;
+    ${deepSkyGLSL}
     uniform float clock,glow;
     void main(){
       vec2 q=P.xy-vec2(941.,-849.);
@@ -29,7 +30,7 @@ function createGrotto(T,S,Z){
       float fleck=texture2D(noise,uv*2.8).r;
       float a=exp(-abs(q.x-.19*q.y+23.)*.008)*smoothstep(-241.,124.,q.y);
       vec3 c=mix(vec3(.004,.018,.078),vec3(.014,.086,.23),fog);
-      c+=vec3(.011,.49,.67)*a*(.61+fog*.65);
+      c+=deepRay(vec3(.011,.49,.67))*a*(.61+fog*.65);
       for(int i=0;i<3;i++){
         float id=float(i);
         float x=q.x*(.026+id*.015)+id*61.;
@@ -47,15 +48,16 @@ function createGrotto(T,S,Z){
   layer(new T.PlaneGeometry(665,482),worldVS,`
     varying vec3 P;
     uniform sampler2D noise;
+    ${deepSkyGLSL}
     uniform float clock;
     void main(){
       float d=max(0.,-P.y-668.);
-      float x=(P.x-952.+.25*d)/(1.+d*.0027);
+      float x=(P.x-952.+slant(.25)*d)/(1.+d*.0027);
       float flick=texture2D(noise,vec2(x*.004,clock*.021)).r;
       float shaft=texture2D(noise,vec2(x*.006+flick*.09,clock*.016)).b;
       float fine=texture2D(noise,vec2(x*.014-flick*.041,.008*clock)).b;
       float l=(.28+.86*pow(shaft,3.)+.39*pow(fine,6.))*exp(-x*x*.00022-d*.008);
-      gl_FragColor=vec4(vec3(.14,.88,1.02)*l*.93,1.);
+      gl_FragColor=vec4(deepRay(vec3(.14,.88,1.02))*l*.93,1.);
     }`,{blending:T.AdditiveBlending,transparent:true,depthWrite:false}).position.set(926,-839,-111);
 
   // Each fan is a hierarchy of tapered, faceted tubes. Terminals share
@@ -139,6 +141,7 @@ function createGrotto(T,S,Z){
   }
   const deformation=`
     uniform float clock,age;
+    uniform vec4 seaLife;
     uniform vec2 origin;
     attribute vec4 bud;
     varying vec3 tint;
@@ -177,6 +180,8 @@ function createGrotto(T,S,Z){
         vec3 p=place();
         float flash=response(p),tw=.5+.5*sin(clock*1.4+bud.w*38.+p.y*.14);
         tint=mix(vec3(.07,1.03,1.38),vec3(1.43,.57,.12),bud.x)*(.37+tw*.61+.63*flash);
+        float rising=pow(.5+.5*cos(p.y*.17-clock*2.3+p.x*.06),4.);
+        tint+=seaLife.z*vec3(.39,.51,1.18)*(.13+rising);
         tint+=vec3(1.4,1.2,.54)*(.74*flash+.37*pow(tw,9.));
         vec4 eye=viewMatrix*vec4(p,1.);
         gl_Position=projectionMatrix*eye;

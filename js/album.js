@@ -76,7 +76,7 @@ function createAlbum(onCamera,freeze){
     strip.children[i].scrollIntoView({block:'nearest',inline:'nearest'});
     $('numberPhoto').textContent=(i+1)+' / '+entries.length;
     const info=$('photoInfo').children;
-    info[0].textContent=m.zone+'　'+m.depth+' m';
+    info[0].textContent=m.zone+'　'+m.depth+' m'+(m.sea?'　'+m.sea:'');
     info[1].textContent=new Date(m.at).toLocaleString('ja-JP',{dateStyle:'medium',timeStyle:'short'});
     info[2].textContent=m.focal+' mm  ·  F'+m.f+'  ·  '+m.ev+' EV  ·  '+m.width+' × '+m.height;
     $('storageNote').textContent=m.temporary?'一時保存中です。閉じる前に「保存」で端末へ保存してください。':storage;

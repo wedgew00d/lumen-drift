@@ -15,7 +15,7 @@ function riftContact(x,y,t){
 function createRift(T,S){
   const root=new T.Group(),ray=new T.Group(),rnd=DiveSim.mulberry(928);
   S.scene.add(root);root.add(ray);
-  const u={clock:{value:0},reply:{value:-10},noiseMap:S.SU.tNoise};
+  const u={seaLife:S.SU.seaLife,seaRay:S.SU.seaRay,clock:{value:0},reply:{value:-10},noiseMap:S.SU.tNoise};
   function mesh(parent,geometry,vertexShader,fragmentShader){
     const obj=new T.Mesh(geometry,new T.ShaderMaterial({
       uniforms:u,side:T.DoubleSide,vertexShader,fragmentShader
@@ -28,15 +28,17 @@ function createRift(T,S){
   mesh(root,new T.PlaneGeometry(1320,360),`
     varying vec2 q;
     void main(){q=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,`
+    ${deepSkyGLSL}
     varying vec2 q; uniform sampler2D noiseMap; uniform float clock;
     void main(){
-      float x=q.x-.43*q.y+12.*sin(clock*.24+q.y*.004);
+      float x=q.x-slant(.43)*q.y+12.*sin(clock*.24+q.y*.004);
       float n=texture2D(noiseMap,vec2(x*.003+clock*.012,q.y*.0004)).b;
       float d=texture2D(noiseMap,q*.003+vec2(clock*.009,0.)).r;
       float shafts=pow(.5+.5*sin(x*.14+4.*n),4.)*.4+.6*n;
       float halo=exp(-length((q-vec2(24.,158.))*vec2(.007,.006)));
       vec3 c=mix(vec3(.009,.021,.095),vec3(.012,.22,.44),smoothstep(-205.,164.,q.y));
-      c+=vec3(.22,.87,1.12)*halo*(.65+shafts);
+      c*=1.-.55*seaLife.z;
+      c+=deepRay(vec3(.22,.87,1.12))*halo*(.65+shafts);
       c+=vec3(.05,.38,.42)*exp(-abs(x+68.)*.011)*shafts;
       float ridge=abs(q.x+40.)+d*57.-q.y*.55;
       c*=1.-.54*smoothstep(163.,171.,ridge);

@@ -1,9 +1,9 @@
 // Single-scattering approximation in the stage's world units (4 units / metre).
 // The light buffer spans the scene grid, not the display resolution.
-function waterLight(T, material, make, pass, noise, bio) {
+function waterLight(T, material, make, pass, noise, bio,sky) {
   const slot=value=>({value});
   const u={
-    ...bio.u,depthMap:slot(null), noise, eye:slot(new T.Vector3()), size:slot(new T.Vector2()),
+    ...bio.u,seaRay:sky.seaRay,seaLife:sky.seaLife,depthMap:slot(null), noise, eye:slot(new T.Vector3()), size:slot(new T.Vector2()),
     lamp:slot(new T.Vector3()), axis:slot(new T.Vector3()), lampPower:slot(0),
     lightVP:slot(new T.Matrix4()), lampZ:slot(null), shadows:slot(false),
     time:slot(0), steps:slot(24), dye:slot(null), live:slot(false),
@@ -18,6 +18,7 @@ function waterLight(T, material, make, pass, noise, bio) {
     uniform mat4 lightVP;
     uniform vec3 eye,lamp,axis; uniform vec4 sources[6];
     uniform vec2 size;
+    uniform vec4 seaRay,seaLife;
     uniform float lampPower,time,flash,bellLight;
     uniform bool shadows,live;
     uniform int steps;
@@ -35,7 +36,7 @@ function waterLight(T, material, make, pass, noise, bio) {
     }
     // Back-project the water surface onto tilted, gently diverging light shafts.
     float sun(vec3 p, vec2 plane){
-      float x=plane.x+(.36-.0016*(plane.x-245.))*plane.y+.025*p.z;
+      float x=plane.x+(mix(.36,seaRay.w,seaLife.w)-.0016*(plane.x-245.))*plane.y+.025*p.z;
       float drift=texture2D(noise,vec2(x*.002,time*.018)).r;
       float band=texture2D(noise,vec2(x*.0016,time*.011)).r;
       float b=texture2D(noise,vec2(x*.0026+drift*.038,p.z*.00022-time*.026)).b;
@@ -49,6 +50,17 @@ function waterLight(T, material, make, pass, noise, bio) {
       float ds=max(0.,endZ-72.)/float(steps);
       float h=texture2D(noise,gl_FragCoord.xy/128.).g;
       vec3 sum=vec3(0.);
+      // Evaluate the broad lobe only once per ray, outside the 12/28 samples.
+      vec2 plane=eye.xy+ray.xy*250.;
+      float energy=1.,track=0.;
+      if(seaLife.w>.5 && eye.y+abs(ray.y)*540.>-530.){
+        float x=plane.x+plane.y*seaRay.w-300.+seaRay.w*117.;
+        float core=exp(-x*x*.00047);
+        float stripe=exp(-abs(x+13.)*.17)+.51*exp(-abs(x-17.)*.28);
+        float weight=clamp(seaLife.x+seaLife.y+.56*seaLife.z,0.,1.);
+        energy=mix(.93,.68+core*.8+stripe*.55,weight);
+        track=.22*core+.29*stripe;
+      }
       for(int i=0;i<28;i++){
         if(i>=steps)break;
         float d=72.+ds*(float(i)+.25+.5*h);
@@ -58,8 +70,13 @@ function waterLight(T, material, make, pass, noise, bio) {
         if(live&&abs(p.z)<36.)den+=.55*min(1.,texture2D(dye,swimUV(p.xy)).r);
         vec3 ins=vec3(0.);
         if(p.y>-530.){
-          float k=sun(p,eye.xy+ray.xy*250.)*exp(.007*p.y)*smoothstep(-530.,-290.,p.y);
-          ins+=vec3(.48,1.08,1.24)*k*1.86;
+          float k=energy*sun(p,plane)*exp(.007*p.y)*smoothstep(-530.,-290.,p.y);
+          vec3 beam=seaRay.rgb;
+          if(seaLife.w>.5){
+            k+=track*exp(.012*p.y)*(.56+.42*sin(time*.82+p.z*.026));
+            beam=mix(beam,vec3(.09,.31,.53),smoothstep(65.,420.,-p.y)*.72);
+          }
+          ins+=beam*k*1.86;
         }
         vec3 r=p-lamp;
         float dist=length(r);
@@ -138,5 +155,5 @@ function waterLight(T, material, make, pass, noise, bio) {
     }
     uniforms.meter.value=old.texture;
   }
-  return {uniforms,render};
+  return {uniforms,render,resetMeter(){prev=-1;}};
 }

@@ -23,7 +23,8 @@ G.Stage = { build, hash2, pnoise, fbm, water };
 
 function build(THREE,bio) {
   const scene = new THREE.Scene(); scene.fog = new THREE.FogExp2(0x0b1520, 0.002);
-  const SU = { tNoise: { value: null }, uTime: { value: 0 }, uSun: { value: new THREE.Vector3() }, uCaus: { value: 1 }, uCam: { value: new THREE.Vector3() }, uFogC: { value: new THREE.Vector3() }, uFogD: { value: 0.002 } };
+  const SU = { seaLife:{value:new THREE.Vector4()},seaRay:{value:new THREE.Vector4(.48,1.08,1.24,.34)},
+    seaColor:{value:new THREE.Vector3(1,1,1)}, tNoise: { value: null }, uTime: { value: 0 }, uSun: { value: new THREE.Vector3() }, uCaus: { value: 1 }, uCam: { value: new THREE.Vector3() }, uFogC: { value: new THREE.Vector3() }, uFogD: { value: 0.002 } };
   const S = { scene, SU, bio, lights: [], halos: [], shafts: [], sil: [], jellies: [], water, WORLD: Z.WORLD };
   const rnd = mulberry(4242);
 
@@ -56,16 +57,16 @@ function build(THREE,bio) {
   function hook(m, v) {
     m.customProgramCacheKey = () => 'uw' + (v.top ? 1 : 0) + (v.sway || 0) + (v.rim?'rim':'');
     m.onBeforeCompile = sh => {
-      Object.assign(sh.uniforms,bio.u);
+      Object.assign(sh.uniforms,bio.u,{seaRay:SU.seaRay,seaLife:SU.seaLife});
       sh.uniforms.tNoise = SU.tNoise; sh.uniforms.uTime = SU.uTime; sh.uniforms.uSun = SU.uSun; sh.uniforms.uCaus = SU.uCaus;
       sh.vertexShader = 'varying vec3 vWp; uniform float uTime;\n' + sh.vertexShader
         .replace('#include <begin_vertex>', '#include <begin_vertex>\n' + (v.sway ? ' transformed.x += sin(uTime * 1.1 + position.x * 0.07 + position.y * 0.035 + position.z * 0.05) * ' + v.sway.toFixed(1) + ' * uv.y * uv.y;' : ''))
         .replace('#include <project_vertex>', '#include <project_vertex>\n vWp = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-      sh.fragmentShader = bio.surface+'uniform sampler2D tNoise; uniform float uTime, uCaus; uniform vec3 uSun; varying vec3 vWp;\n' + sh.fragmentShader
+      sh.fragmentShader = bio.surface+'uniform vec4 seaRay,seaLife; uniform sampler2D tNoise; uniform float uTime, uCaus; uniform vec3 uSun; varying vec3 vWp;\n' + sh.fragmentShader
         .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + (v.top ? ' { float tk = smoothstep(0.5, 0.9, normal.y); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.2, 1.15, 0.98) + 0.03, tk * 0.85); }' : ''))
         .replace('gl_FragColor = vec4( outgoingLight, diffuseColor.a );', `
           { float cz = smoothstep(-470.0, -30.0, vWp.y) * uCaus;
-            vec2 cq = floor(vec2(vWp.x + vWp.y * 0.4, -vWp.z + vWp.y * 0.7));            // 世界の 1 単位ごとに丸める（網の縁がドットの段になる）
+            vec2 cq = floor(vec2(vWp.x + vWp.y * mix(.4,seaRay.w,seaLife.w), -vWp.z + vWp.y * 0.7));            // 世界の 1 単位ごとに丸める（網の縁がドットの段になる）
             float c1 = texture2D(tNoise, cq / 150.0 + vec2(uTime * 0.021, uTime * 0.013)).r, c2 = texture2D(tNoise, cq / 97.0 + vec2(0.37 - uTime * 0.017, 0.11 + uTime * 0.019)).r;
             float ca = pow(clamp(1.0 - abs(c1 - c2) * 7.0, 0.0, 1.0), 3.0);
             outgoingLight += diffuseColor.rgb * uSun * ca * cz * (0.14 + 0.86 * max(normal.y, 0.0)) * 1.25; }
@@ -338,9 +339,9 @@ function build(THREE,bio) {
   // ---- 背景：水の色の階調（カメラの深さに合わせて、上が明るく下が暗い）と、外海の岩の影 ----
   { const N = 256, d = new Uint8Array(N * 4); for (let i = 0; i < N; i++) { const w = water(-1100 + i / (N - 1) * 1200); d[i * 4] = Math.min(255, w.fog[0] * 290); d[i * 4 + 1] = Math.min(255, w.fog[1] * 290); d[i * 4 + 2] = Math.min(255, w.fog[2] * 290); d[i * 4 + 3] = 255; }
     const t = new THREE.DataTexture(d, 1, N, THREE.RGBAFormat); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true;
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(14000, 9000), new THREE.ShaderMaterial({ depthWrite: false, uniforms: { tRamp: { value: t }, uCam: SU.uCam },
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(14000, 9000), new THREE.ShaderMaterial({ depthWrite: false, uniforms: { tRamp: { value: t }, seaColor: SU.seaColor,uCam: SU.uCam },
       vertexShader: 'varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
-      fragmentShader: 'varying vec3 vW; uniform sampler2D tRamp; uniform vec3 uCam; void main(){ float wy = uCam.y + (vW.y - uCam.y) * 0.1; gl_FragColor = vec4(texture2D(tRamp, vec2(0.5, clamp((wy + 1100.0) / 1200.0, 0.0, 1.0))).rgb, 1.0); }' }));
+      fragmentShader: 'varying vec3 vW; uniform sampler2D tRamp; uniform vec3 uCam,seaColor; void main(){ float wy = uCam.y + (vW.y - uCam.y) * 0.1; gl_FragColor = vec4(texture2D(tRamp, vec2(0.5, clamp((wy + 1100.0) / 1200.0, 0.0, 1.0))).rgb*mix(vec3(1.),seaColor,smoothstep(-835.,-300.,wy)), 1.0); }' }));
     m.position.z = -2600; m.renderOrder = -10; scene.add(m); S.backdrop = m; }
   const ridge = (D, y0, h, s) => { const t = makeTex(512, 128, (x, y) => { const top = 128 - (26 + fbm(x / 64, s, 8, s) * 70 + (hash2(x >> 3, s) > 0.6 ? 8 : 0) + pnoise(x / 9, s, 57, s + 3) * 14); return y < top ? [0, 0, 0, 0] : [255, 255, 255, 255]; }, { mip: false });
     const g = new THREE.PlaneGeometry(6400, h); g.attributes.uv.array.forEach((v, i, a) => { if (i % 2 === 0) a[i] = v * (6400 / (h * 4)); });

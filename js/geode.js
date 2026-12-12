@@ -3,11 +3,12 @@
 function createGeode(T,S,Z,flowRect){
   const root=new T.Group(),pod=new T.Group(),rand=Z.mulberry(372109);
   const slot=value=>({value}),cam=S.SU.uCam.value;
-  const u={clock:S.SU.uTime,cam:S.SU.uCam,noise:S.SU.tNoise,age:slot(-20),
+  const u={seaLife:S.SU.seaLife,seaRay:S.SU.seaRay,clock:S.SU.uTime,cam:S.SU.uCam,noise:S.SU.tNoise,age:slot(-20),
     source:slot(new T.Vector2()),tide:slot(null),moving:slot(false),flowRect,
     beat:slot(0),worldEye:slot(new T.Vector3())};
   root.add(pod);S.scene.add(root);
   const common=`
+    ${deepSkyGLSL}
     uniform sampler2D noise;
     uniform float clock,age,beat;
     uniform vec3 cam,worldEye;
@@ -46,13 +47,14 @@ function createGeode(T,S,Z,flowRect){
       float cloud=n(p*.0016+vec2(t*.32,t*.14));
       float haze=n(p*.0051+vec2(.0,-t*.91));
       float h=smoothstep(-340.,305.,p.y);
-      float u=p.x-.45*p.y+39.*cloud;
+      float u=p.x-slant(.45)*p.y+39.*cloud;
       float sun=bell((u+102.)*.0034);
       float shaft=n(vec2(u*.0055,t*.41))+.38*n(vec2(u*.028,t*.78));
       vec3 c=mix(vec3(.012,.008,.069),vec3(.163,.031,.29),cloud*(1.1-h));
       float arch=exp(-length((p-vec2(-34.,170.))*vec2(.00186,.0025)));
       c+=vec3(.006,.41,.44)*arch*(.42+cloud+.46*haze);
-      c+=vec3(.085,.86,.63)*sun*(.125+.93*shaft*shaft)*h*(.62+.7*cloud);
+      c*=1.-seaLife.z*.42;
+      c+=deepRay(vec3(.085,.86,.63))*sun*(.125+.93*shaft*shaft)*h*(.62+.7*cloud);
       c+=vec3(.31,.065,.49)*bell((p.x-244.)*.006)*(.18+haze)*(.27+h);
       for(int j=0;j<3;j++){
         float i=float(j);
@@ -157,6 +159,7 @@ function createGeode(T,S,Z,flowRect){
       c+=vec3(.46,.8,.93)*pow(f.y,14.)*(.41+shin);
       c+=base*max(.0,f.x)*(.46*bevel+.094*fracture);
       c*=.26+.79*smoothstep(.02,.44,f.y);
+      c+=vec3(.19,.58,.87)*seaLife.z*hi*(.21+shin)*(.33+edge);
       c+=glint*hi*vec3(1.79,.65,.18)*(.55+edge+.47*cut);
       c=mix(c,vec3(.049,.093,.166)+base*.12,smoothstep(77.,265.,-p.z)*.84);
       gl_FragColor=vec4(c,1.);

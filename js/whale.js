@@ -3,7 +3,7 @@ function createWhale(T,S,Z,wake){
   const root=new T.Group(),pod=new T.Group();
   S.scene.add(root); root.add(pod);
   const rand=Z.mulberry(7162),PI=Math.PI,tau=2*PI;
-  const slot=value=>({value}),u={clock:slot(0),age:slot(-10),dim:slot(0),noise:S.SU.tNoise,
+  const slot=value=>({value}),u={seaLife:S.SU.seaLife,seaRay:S.SU.seaRay,clock:slot(0),age:slot(-10),dim:slot(0),noise:S.SU.tNoise,
     light:slot(new T.Vector3()),height:slot(240),song:slot(0)};
   buildVault(T,root,u,Z,wake,S.garden);
   const clamp=x=>Math.max(0,Math.min(1,x));
@@ -97,6 +97,7 @@ function createWhale(T,S,Z,wake){
     }`,
     fragmentShader:warp+`
       uniform sampler2D noise;
+      uniform vec4 seaLife;
       varying vec4 tag;
       varying vec3 local,N,V,pos;
       float line(float x,float w){return 1.-smoothstep(w,w+max(.003,fwidth(x)),abs(x));}
@@ -136,6 +137,9 @@ function createWhale(T,S,Z,wake){
           stripe=(smoothstep(.66,1.,abs(y))+.55*smoothstep(.6,1.,f))*(.7+veins*.47);
           fire=.4+f*.6;
         }
+        float run=pow(.5+.5*cos(x*.074-clock*1.45+local.y*.11),6.);
+        c+=vec3(.21,.045,.48)*(fire+stripe*1.4)*seaLife.z*(.26+1.5*run);
+        c+=vec3(.9,.23,.085)*(seaLife.y+.43*seaLife.x)*(rim*.83+key*key*.29);
         c+=vec3(.05,1.12,1.64)*stripe*(.49+small*.44);
         c+=vec3(.26,.065,.62)*(.19+fire)*glint*.4;
         c+=mix(vec3(.44,.12,.78),vec3(.14,1.04,1.48),key)*rim*(.47+.37*glint);
@@ -180,6 +184,7 @@ function createWhale(T,S,Z,wake){
         gl_PointSize=clamp(height*.5*projectionMatrix[1][1]*spec.x/(-eye.z)*(spec.y>1.5?1.:2.2+.54*tw+k),2.,38.);
       }`,
     fragmentShader:`varying vec3 v;
+      uniform vec4 seaLife;
       void main(){
         vec2 q=gl_PointCoord-.5;
         float r=length(q);
@@ -190,6 +195,7 @@ function createWhale(T,S,Z,wake){
           gl_FragColor=vec4(c,1.-smoothstep(.26,.49,r));
         }else{
           vec3 tint=mix(vec3(.14,1.52,2.),vec3(2.8,1.27,.32),max(v.y,v.x*.65));
+          tint=mix(tint,vec3(1.54,.6,2.04),seaLife.z*v.z*(1.-v.y));
           gl_FragColor=vec4(tint*(.52+.58*v.z+v.y),min(1.,1.35*exp(-r*r*34.)+.1*exp(-r*r*9.)));
         }
       }`

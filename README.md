@@ -1,10 +1,12 @@
-# LUMEN DRIFT　深海写真館　v0.14.0
+# LUMEN DRIFT　海の時間　v0.15.0
 
 [Pages 公開版](https://wedgew00d.github.io/lumen-drift/)　／　[LINE 用](https://wedgew00d.github.io/lumen-drift/?openExternalBrowser=1)
 
-**[制作ノートと引き継ぎ](HANDOFF.md)**　写真館・星織イワシの群泳・月虹オウムガイ・結晶・探索記録・図鑑・熱水域・海底・星鯨・水面・クラゲ・照明・地形の比較画像、採用と見送りの理由、変更箇所、テスト、次の検証候補をまとめています。
+**[制作ノートと引き継ぎ](HANDOFF.md)**　海の時間・写真館・星織イワシの群泳・月虹オウムガイ・結晶・探索記録・図鑑・熱水域・海底・星鯨・水面・クラゲ・照明・地形の比較画像、採用と見送りの理由、変更箇所、テスト、次の検証候補をまとめています。
 
 ゲームクリア条件のない環境表現デモ。index.html をブラウザで開く。外部通信は不要。WebGL2 と EXT_color_buffer_float のあるPCのChrome / Edge推奨。未対応環境では流体が無効になる。
+
+**[浅瀬の一日を早送りで見る](https://wedgew00d.github.io/lumen-drift/?hour=5.5&cycle=fast#shallow)**　手帳とカメラの隣にある時計から、海の時刻を選べます。
 
 **「撮影」または `8` で時間を止めて撮影。** タップでピント、ドラッグで構図を決めてシャッター。手帳の「写真帖」から端末に保存できます。
 
@@ -19,7 +21,30 @@
 ## Pages での試遊と更新
 
 - 動作確認した区切りで `main` に反映し、上の Pages の URL で試遊する。画面左上のバージョンを確認する。更新時は `index.html` の CSS とスクリプトの `?v=` もそろえ、前版のキャッシュとの混在を避ける。
-- 公開履歴は `git log --first-parent main` でたどれる。今回の直前は [v0.13.0 星織りの群れ](https://github.com/wedgew00d/lumen-drift/tree/b2c8f32f2bc8c9ed199f8fb52a2dda68c7847502)。v0.14.0 の変更は1コミットにまとめた。取り消す場合は `git revert <対象のSHA>` で履歴を残す。
+- 公開履歴は `git log --first-parent main` でたどれる。今回の直前は [v0.14.0 深海写真館](https://github.com/wedgew00d/lumen-drift/tree/89bc6db333e81afd4c450eda30b4c2bb5d730f55)。v0.15.0 の変更は1コミットにまとめた。取り消す場合は `git revert <対象のSHA>` で履歴を残す。
+
+## v0.15.0　海の時間
+
+**[浅瀬の夜明けから、24秒で一日を巡る](https://wedgew00d.github.io/lumen-drift/?hour=5.5&cycle=fast#shallow)**　／　[同じ設定のLINE用](https://wedgew00d.github.io/lumen-drift/?openExternalBrowser=1&hour=5.5&cycle=fast#shallow)
+
+![同じ瞬間の浅瀬。左上から朝焼け、真昼、夕暮れ、月夜](docs/v0150/shallow.jpg)
+
+朝の光は左上から、夕日は右上から。波の反射、光の筋、岩の上の光の網が一緒に移る。夜は水面の下で夜光虫が光る。[月夜の浅瀬](https://wedgew00d.github.io/lumen-drift/?hour=22#shallow)で水を蹴ったり、「光波」（`Q`）を送ったりしてみよう。
+
+**「海の時間」を開く。** 画面上の時計を押す。スマホでは手帳とカメラの隣。朝焼け・真昼・夕暮れ・月夜の絵を押すかスライダーを動かすと、その時刻に固定される。`[` と `]` でも順に切り替えられる。[PC の画面](docs/v0150/dial.jpg) ／ [縦持ちの画面](docs/v0150/portrait.jpg)
+
+| 設定 | 時間の進み方 |
+|---|---|
+| 固定 | 時刻を保ったまま泳げる。魚は動き続ける |
+| 自動 | 6分で一周。通常リンクでは大空洞の正午から始まる |
+| 早送り | 24秒で一周。泳ぐ速度や光波の伝わる速さはそのまま |
+| 旧照明 | v0.14.0 の光と色で比較。自動や固定に戻すと元の時刻から再開 |
+
+**深海の夜。** [夕暮れの大空洞](https://wedgew00d.github.io/lumen-drift/?hour=18)では星鯨の背を橙の光が縁取り、星織イワシが紅と金に染まる。夜になると群れが浮上し、帯の中を青緑の光が走る。[月夜の無光層](https://wedgew00d.github.io/lumen-drift/?hour=22#deep)で「観察」（`C`）を押すと、巨大クラゲの傘から触手へ光が流れる。
+
+![星鯨と星織イワシの同じ瞬間。上段が朝と昼、下段が夕方と夜](docs/v0150/whale.jpg)
+
+**写真館で撮り比べる。** `8` で時間を止め、右上の時計で光を変えて撮影。写真帖の水深の横には海の時刻、日付欄には実際の撮影日時を記録する。自動と早送りはゲームの再生に連動し、停止中は進まない。再読み込みで時刻の設定は初期値に戻る。
 
 ## v0.14.0　深海写真館
 

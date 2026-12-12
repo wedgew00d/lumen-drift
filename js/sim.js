@@ -126,7 +126,7 @@ function hitBody(x,y){
 }
 function bubble(s, x, y, big) { if (s.bubbles.length > 110) return; const r = s.rnd; s.bubbles.push({ x: x + (r() - 0.5) * 3, y, vx: (r() - 0.5) * 0.4, vy: 0.25 + r() * 0.2, r: big ? (r() < 0.3 ? 3 : 2) : (r() < 0.25 ? 2 : 1), w: r() * 6.283, life: 520 }); }
 
-function step(s, inp) {
+function step(s, inp, night=0) {
   const p = s.p; p.t++; s.frame++;
   let ax = inp.ax !== undefined ? inp.ax : (inp.right ? 1 : 0) - (inp.left ? 1 : 0), ay = inp.ay !== undefined ? inp.ay : (inp.up ? 1 : 0) - (inp.down ? 1 : 0);
   const m = Math.hypot(ax, ay); if (m > 1) { ax /= m; ay /= m; }
@@ -156,7 +156,10 @@ function step(s, inp) {
   for (const sc of SCHOOLS) { sc.cx /= sc.c; sc.cy /= sc.c; sc.cd /= sc.c; sc.ax /= sc.c; sc.ay /= sc.c;
     sc.wx = (sc.box[0] + sc.box[1]) / 2 + Math.sin(p.t * 0.0041 + sc.n) * (sc.box[1] - sc.box[0]) * 0.36; sc.wy = (sc.box[2] + sc.box[3]) / 2 + Math.sin(p.t * 0.0067 + sc.n * 2) * (sc.box[3] - sc.box[2]) * 0.3; }
   for (let i = 0; i < F.length; i++) { const f = F[i], sc = SCHOOLS[f.k], b = sc.box;
-    let fx = (sc.cx - f.x) * 0.0016 + (sc.ax - f.vx) * 0.04 + (sc.wx - f.x) * 0.0012, fy = (sc.cy - f.y) * 0.0022 + (sc.ay - f.vy) * 0.04 + (sc.wy - f.y) * 0.0014, fd = (sc.cd - f.d) * 0.001;
+    // Rise to feed in the nocturnal plankton layer. Steering and the
+    // diver response remain active rather than teleporting the school.
+    const targetY=sc.wy+night*(f.k===0?42:18);
+    let fx = (sc.cx - f.x) * 0.0016 + (sc.ax - f.vx) * 0.04 + (sc.wx - f.x) * 0.0012, fy = (sc.cy - f.y) * 0.0022 + (sc.ay - f.vy) * 0.04 + (targetY - f.y) * 0.0014, fd = (sc.cd - f.d) * 0.001;
     for (let j = (i * 7) % 3; j < F.length; j += 3) { const g = F[j]; if (g === f || g.k !== f.k) continue; const dx = f.x - g.x, dy = f.y - g.y, dd = (f.d - g.d) * 0.5, q = dx * dx + dy * dy + dd * dd; if (q < 110 && q > 0.01) { const k = 0.5 / q; fx += dx * k; fy += dy * k; fd += dd * k; } }
     if (f.x < b[0]) fx += 0.05; if (f.x > b[1]) fx -= 0.05; if (f.y < b[2]) fy += 0.05; if (f.y > b[3]) fy -= 0.05; if (f.d < b[4]) fd += 0.03; if (f.d > b[5]) fd -= 0.03;
     const px = f.x - p.x, py = f.y - p.y, pq = px * px + py * py + f.d * f.d * 0.6;
