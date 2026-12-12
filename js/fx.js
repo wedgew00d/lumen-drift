@@ -33,6 +33,7 @@ function build(THREE, S, Diver, Sim) {
       if (e.kind === 'spot') { v3.copy(l.target.position).sub(l.position).normalize(); U.uLD.value[n].copy(v3); U.uLC.value[n].set(tmp.r, tmp.g, tmp.b, Math.cos(l.angle)); }
       else U.uLC.value[n].set(tmp.r, tmp.g, tmp.b, -2);
       n++; }
+    n=S.bio.append(U,n);
     for (; n < NL; n++) U.uLC.value[n].set(0, 0, 0, -2);
   };
   // なめらかなノイズ（もや、コースティクス、粒の種）。シェーダーの中の乱数はスマホで崩れることがあるので、画像で持つ
@@ -150,10 +151,10 @@ function build(THREE, S, Diver, Sim) {
   // ---- ダイバーの板（night-street の主人公の板と同じ。太陽の分を1つ足した） ----
   const mkTex = () => { const t = new THREE.DataTexture(new Uint8Array(Diver.SW * Diver.SH * 4), Diver.SW, Diver.SH, THREE.RGBAFormat); t.magFilter = t.minFilter = THREE.NearestFilter; return t; };
   const tA = mkTex(), tB = mkTex();
-  const heroU = Object.assign({ tA: { value: tA }, tB: { value: tB }, uModel: { value: new THREE.Matrix4() }, uAmb: { value: S.ambient }, uRim: { value: 1 }, uEmit: { value: 1.3 }, uSee: { value: 0 } }, U);
+  const heroU = Object.assign({ tA: { value: tA }, tB: { value: tB }, bioStart: { value:S.lights.length }, uModel: { value: new THREE.Matrix4() }, uAmb: { value: S.ambient }, uRim: { value: 1 }, uEmit: { value: 1.3 }, uSee: { value: 0 } }, U);
   const hero = new THREE.Mesh(new THREE.PlaneGeometry(Diver.SW, Diver.SH), new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: heroU,
     vertexShader: `uniform mat4 uModel; varying vec3 vW; varying vec2 vUv; void main(){ vUv = vec2(uv.x, 1.0 - uv.y); vW = (uModel * vec4(position, 1.0)).xyz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-    fragmentShader: `varying vec3 vW; varying vec2 vUv; uniform sampler2D tA, tB; uniform vec3 uAmb, uSun; uniform float uRim, uEmit, uSee; ${LIGHTS}
+    fragmentShader: `varying vec3 vW; varying vec2 vUv; uniform sampler2D tA, tB; uniform vec3 uAmb, uSun; uniform int bioStart; uniform float uRim, uEmit, uSee; ${LIGHTS}
       void main(){ vec4 a = texture2D(tA, vUv); if (a.a < 0.2) discard; vec4 b = texture2D(tB, vUv);
         if (b.b > 0.5) { gl_FragColor = vec4(a.rgb * uEmit, 1.0); return; }
         vec2 nxy = b.rg * 2.0 - 1.0; float e = b.a;
@@ -164,6 +165,11 @@ function build(THREE, S, Diver, Sim) {
         for (int i = 0; i < NL; i++) { vec3 c = lightAt(vW, i, L);
           float lam = max(dot(N, L), 0.0) * 0.8 + max(L.z, 0.0) * 0.18 + 0.2;
           float rim = e * pow(max(dot(normalize(nxy + vec2(0.0001)), normalize(L.xy + vec2(0.0001))), 0.0), 2.0) * (0.35 + 0.65 * length(L.xy));
+          // A narrow backlit edge leaves dark shapes inside the diving suit.
+          if(i>=bioStart){
+            c*=1.93;
+            sheen += c * (rim*1.42+.17*e) * uRim;
+          }
           sum += c * (lam + rim * 1.15 * uRim); sheen += c * rim * uRim; tot += c; }
         float have = dot(sheen, vec3(0.3, 0.59, 0.11)), tl = max(dot(tot, vec3(0.3, 0.59, 0.11)), 0.001);
         sheen += tot / tl * max(uSee * 0.42 - have, 0.0) * e;

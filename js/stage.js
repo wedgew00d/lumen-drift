@@ -21,10 +21,10 @@ function water(y) { y = clamp(y, -1100, 0); let i = 1; while (i < WATER.length -
 
 G.Stage = { build, hash2, pnoise, fbm, water };
 
-function build(THREE) {
+function build(THREE,bio) {
   const scene = new THREE.Scene(); scene.fog = new THREE.FogExp2(0x0b1520, 0.002);
   const SU = { tNoise: { value: null }, uTime: { value: 0 }, uSun: { value: new THREE.Vector3() }, uCaus: { value: 1 }, uCam: { value: new THREE.Vector3() }, uFogC: { value: new THREE.Vector3() }, uFogD: { value: 0.002 } };
-  const S = { scene, SU, lights: [], halos: [], shafts: [], sil: [], jellies: [], water, WORLD: 660 };
+  const S = { scene, SU, bio, lights: [], halos: [], shafts: [], sil: [], jellies: [], water, WORLD: Z.WORLD };
   const rnd = mulberry(4242);
 
   // ---- ドットのテクスチャ ----
@@ -54,13 +54,14 @@ function build(THREE) {
 
   // ---- 素材。標準の素材に、水中の差しこみを入れる：コースティクス（水面のゆらぎが作る光の網）、段の上面の堆積物、海藻のゆれ ----
   function hook(m, v) {
-    m.customProgramCacheKey = () => 'uw' + (v.top ? 1 : 0) + (v.sway || 0);
+    m.customProgramCacheKey = () => 'uw' + (v.top ? 1 : 0) + (v.sway || 0) + (v.rim?'rim':'');
     m.onBeforeCompile = sh => {
+      Object.assign(sh.uniforms,bio.u);
       sh.uniforms.tNoise = SU.tNoise; sh.uniforms.uTime = SU.uTime; sh.uniforms.uSun = SU.uSun; sh.uniforms.uCaus = SU.uCaus;
       sh.vertexShader = 'varying vec3 vWp; uniform float uTime;\n' + sh.vertexShader
         .replace('#include <begin_vertex>', '#include <begin_vertex>\n' + (v.sway ? ' transformed.x += sin(uTime * 1.1 + position.x * 0.07 + position.y * 0.035 + position.z * 0.05) * ' + v.sway.toFixed(1) + ' * uv.y * uv.y;' : ''))
         .replace('#include <project_vertex>', '#include <project_vertex>\n vWp = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-      sh.fragmentShader = 'uniform sampler2D tNoise; uniform float uTime, uCaus; uniform vec3 uSun; varying vec3 vWp;\n' + sh.fragmentShader
+      sh.fragmentShader = bio.surface+'uniform sampler2D tNoise; uniform float uTime, uCaus; uniform vec3 uSun; varying vec3 vWp;\n' + sh.fragmentShader
         .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + (v.top ? ' { float tk = smoothstep(0.5, 0.9, normal.y); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.2, 1.15, 0.98) + 0.03, tk * 0.85); }' : ''))
         .replace('gl_FragColor = vec4( outgoingLight, diffuseColor.a );', `
           { float cz = smoothstep(-470.0, -30.0, vWp.y) * uCaus;
@@ -68,6 +69,31 @@ function build(THREE) {
             float c1 = texture2D(tNoise, cq / 150.0 + vec2(uTime * 0.021, uTime * 0.013)).r, c2 = texture2D(tNoise, cq / 97.0 + vec2(0.37 - uTime * 0.017, 0.11 + uTime * 0.019)).r;
             float ca = pow(clamp(1.0 - abs(c1 - c2) * 7.0, 0.0, 1.0), 3.0);
             outgoingLight += diffuseColor.rgb * uSun * ca * cz * (0.14 + 0.86 * max(normal.y, 0.0)) * 1.25; }
+          ${v.rim?`
+            float crag=texture2D(tNoise,vWp.xy*.018).r;
+            float seam=fract(vWp.y/12.);
+            float ledge=smoothstep(.79,1.,seam)*(.3+crag);
+            float gap=abs(vWp.x-220.);
+            float fall=exp(-abs(vWp.y+360.)*.012-max(gap-80.,0.)*.024);
+            outgoingLight*=.55+.48*crag+.32*seam;
+            // Indirect light from the amber and violet fans on the near ledges.
+            vec2 a=(vWp.xy-vec2(123.,-417.))*vec2(.025,.042);
+            vec2 b=(vWp.xy-vec2(327.,-414.))*vec2(.026,.015);
+            outgoingLight+=(vec3(.43,.086,.028)*exp(-dot(a,a))+
+              vec3(.18,.032,.31)*exp(-dot(b,b)))*(.22+crag)*smoothstep(-5.,25.,vWp.z);
+            outgoingLight+=vec3(.018,.25,.37)*fall*(.05+ledge*.28+
+              max(0.,normal.y)*.34+abs(normal.x)*.66)*(.3+.8*crag);
+          `:''}
+          if(bioOn){
+            vec3 Nw=inverseTransformDirection(normal,viewMatrix);
+            vec3 bounced=bioSurface(vWp,Nw,diffuseColor.rgb,roughnessFactor);
+            #ifdef USE_COLOR
+              // Wet edges on the faceted basalt. Dark faces stay in silhouette.
+              float ledge=smoothstep(.2,.85,Nw.y);
+              bounced*=vec3(1.14,1.22,1.36)+ledge*.53;
+            #endif
+            outgoingLight+=bounced;
+          }
           gl_FragColor = vec4( outgoingLight, diffuseColor.a );`);
     };
   }
@@ -95,12 +121,14 @@ function build(THREE) {
     const m = new THREE.Mesh(g, mat); m.frustumCulled = false; return add(m, o); }
   // 立てた板（海藻、珊瑚、光る草）も、素材ごとに1つの形にまとめる。足もとを (x, y) に置く
   const quads = new Map();
-  function sprite(mat, x, y, D, flip, segs) { const t = mat.map.userData, w = t.w, h = t.h; let q = quads.get(mat); if (!q) quads.set(mat, q = { pos: [], uv: [] }); segs = segs || 1;
+  let backPlants=false;
+  const oldPlants=new Map();
+  function sprite(mat, x, y, D, flip, segs) { const t = mat.map.userData, w = t.w, h = t.h; const batch=backPlants?oldPlants:quads;let q = batch.get(mat); if (!q) batch.set(mat, q = { pos: [], uv: [] }); segs = segs || 1;
     for (let i = 0; i < segs; i++) { const v0 = i / segs, v1 = (i + 1) / segs, y0 = y + h * v0, y1 = y + h * v1, x0 = x - w / 2, x1 = x + w / 2, u0 = flip ? 1 : 0, u1 = flip ? 0 : 1;
       q.pos.push(x0, y0, -D, x1, y0, -D, x1, y1, -D, x0, y0, -D, x1, y1, -D, x0, y1, -D); q.uv.push(u0, v0, u1, v0, u1, v1, u0, v0, u1, v1, u0, v1); } }
-  function flushSprites() { for (const [mat, q] of quads) { const g = new THREE.BufferGeometry(), n = new Float32Array(q.pos.length); for (let i = 2; i < n.length; i += 3) n[i] = 1;
+  function flushSprites(batch=quads) { for (const [mat, q] of batch) { const g = new THREE.BufferGeometry(), n = new Float32Array(q.pos.length); for (let i = 2; i < n.length; i += 3) n[i] = 1;
       g.setAttribute('position', new THREE.Float32BufferAttribute(q.pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(q.uv, 2));
-      const m = new THREE.Mesh(g, mat); m.frustumCulled = false; add(m, { recv: true }); } }
+      const m = new THREE.Mesh(g, mat); m.frustumCulled = false; add(m, { recv: true }); if(batch===oldPlants) S.closedPlants.push(m); } }
 
   // ---- 光 ----
   function point(x, y, D, color, power, range) { const l = new THREE.PointLight(color, power, range, 2); l.position.set(x, y, -D); scene.add(l); const e = { l, base: power, kind: 'point' }; S.lights.push(e); return e; }
@@ -118,18 +146,99 @@ function build(THREE) {
   const Bk = r => r < 17 ? null : r < 47 ? 62 + Math.floor(hash2(r, 55) * 4) * 12 : 196 + Math.floor(hash2(r, 57) * 5) * 16;      // 奥の壁の位置（浅瀬には無い＝外海へ抜ける）
   S.Bk = Bk;
   for (let r = 0; r < ROWS; r++) { const y1 = -r * ROW, y0 = y1 - ROW, z = rows[zoneOf(r)];
+    if(r>=47){
+      z.push([-240,Z.WORLD+240,y0,y1,Bk(r),720]);
+      continue;
+    }
     z.push([-360, L[r], y0, y1, Dfl(r), 720]); z.push([R[r], 1020, y0, y1, Dfr(r), 720]); if (Bk(r) !== null) z.push([L[r], R[r], y0, y1, Bk(r), 720]); }
-  rows[2].push([-360, 1020, SEABED - 220, SEABED, -170, 720]);
+
   // 段を積んだ岩の柱（浅瀬の奥、洞の中）
   function pillar(z, x, y, D, h, w) { let yy = y; const n = Math.max(2, Math.round(h / 14)); for (let i = 0; i < n; i++) { const hh = h / n, k = 1 - i / n * 0.6, ww = w * k + (hash2(x + i, D) - 0.5) * 6;
       rows[z].push([x - ww / 2 + (hash2(i, x) - 0.5) * 5, x + ww / 2, yy, yy + hh, D - ww * 0.35, D + ww * 0.35]); yy += hh; } }
   for (const [x, D, h, w] of [[150, 190, 120, 46], [250, 330, 160, 60], [430, 260, 96, 52], [520, 480, 170, 70], [40, 420, 150, 64], [330, 560, 130, 80], [610, 180, 70, 40]]) pillar(0, x, -204, D, h, w);
-  for (const [x, D, h, w] of [[150, 120, 90, 34], [470, 150, 130, 40], [250, 176, 60, 30], [560, 90, 70, 30], [80, 60, 50, 26], [236, 52, 118, 34], [440, 44, 76, 30], [520, 26, 44, 24], [120, 30, 150, 30], [384, 110, 190, 44]]) pillar(2, x, SEABED, D, h, w);
+  const start=rows[2].length, anchors=[[150, 120, 90, 34], [470, 150, 130, 40], [250, 176, 60, 30], [560, 90, 70, 30], [80, 60, 50, 26], [236, 52, 118, 34], [440, 44, 76, 30], [520, 26, 44, 24], [120, 30, 150, 30], [384, 110, 190, 44]];
+  for(const [x,D,h,w] of anchors)pillar(2,x,SEABED,D,h,w);
   const rockOpt = { roughness: 0.88 }, mRock = [std(tRock, Object.assign({ color: 0xfff2dc }, rockOpt), { top: 1 }), std(tRock, Object.assign({ color: 0xb4c0cc }, rockOpt), { top: 1 }), std(tRock, Object.assign({ color: 0x8c88a4 }, rockOpt), { top: 1 })];
-  for (let z = 0; z < 3; z++) merge(rows[z], mRock[z], { cast: true });
+  // The existing deep pillars stand behind the playable plane. Build chipped
+  // rings at those anchors so grazing light has a broken silhouette to pick up.
+  function basalt(anchors,material){
+    const rng=mulberry(5107),xyz=[],uv=[],colors=[];
+    function vertex(v,k){
+      xyz.push(...v);
+      uv.push((v[0]+.64*v[2])/96, v[1]/96);
+      colors.push(k*.86,k*.95,k);
+    }
+    function tri(a,b,c,k){vertex(a,k);vertex(b,k);vertex(c,k);}
+    function spire(x,d,h,width,slant){
+      const n=7+Math.floor(3*rng()), base=rng()*6;
+      const edges=Array.from({length:n},(_,i)=>{
+        const a=base+6.283*(i+.35*rng())/n,r=.73+.43*rng();
+        return [Math.cos(a)*r,Math.sin(a)*r,rng()-.5];
+      });
+      let last;
+      function ring(y,r,bias){
+        const cx=x+slant*y/h,cz=-d+Math.sin(y*.05)*width*.046;
+        const loop=edges.map(([dx,dz,dy])=>[
+          cx+dx*r, SEABED+y+width*(dx*.16+dy*.19), Math.min(-8,cz+dz*r*.72)
+        ]);
+        if(last)for(let i=0;i<n;i++){
+          const j=(i+1)%n,k=(.73+rng()*.24)*bias;
+          tri(last[i],loop[i],last[j],k);
+          tri(last[j],loop[i],loop[j],k);
+        }
+        last=loop;
+      }
+      ring(-width*.36,width*.64,1);
+      for(let t=.09;t<.9;t+=.08+.17*rng()){
+        const r=width*(.64-.39*t)*(.78+.37*rng());
+        ring(t*h,r,.88);ring(t*h+1.3,r*.84,.61);
+        ring(t*h+2.2,r*.98,.98);
+      }
+      ring(h-width*.14,width*.24,.8);
+      ring(h,width*.15,1.14);
+      for(let i=1;i<n-1;i++)tri(last[0],last[i+1],last[i],1.1);
+    }
+    for(const [x,d,h,w] of anchors){
+      const slant=(rng()-.5)*w*.76;
+      spire(x,d,h,w,slant);
+      for(let i=0;i<5;i++){
+        const a=i*2.4,scale=.34+.39*rng();
+        spire(x+Math.cos(a)*w*.46,d+Math.sin(a)*w*.33,h*(.31+.62*rng()),w*scale,slant+Math.cos(a)*w*.27);
+      }
+    }
+    const geo=new THREE.BufferGeometry();
+    geo.setAttribute('position',new THREE.Float32BufferAttribute(xyz,3));
+    geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+    geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+    geo.computeVertexNormals();
+    return add(new THREE.Mesh(geo,material),{cast:true});
+  }
+  // Keep the coral-red interior and the tentacles clear of near-white ridges.
+  const litAnchors=anchors.map(([x,d,h,w])=>{
+    if(x===384)return [339,d,171,w];
+    if(x===560)return [x,d,166,w+17];
+    if(x===236)return [x,d,146,w];
+    return [x,d,h,w];
+  });
+  S.rockPillars=basalt(litAnchors,std(tRock,{color:0x9da6ba,roughness:.77,vertexColors:true}));
+  S.oldPillars=merge(rows[2].splice(start),mRock[2],{cast:true});
+  // A second cut of the canyon leaves the physical edges at D=0 intact.
+  for (let z=0;z<3;z++) {
+    const mesh=merge(rows[z],mRock[z],{cast:true});
+    if(z===1) S.closedRift=mesh;
+  }
+  const mouth=[];
+  for(const box of rows[1]){
+    const [left,right,y]=box;
+    if(y>=-240 || y<-516) mouth.push([...box.slice(0,5),115]);
+    else if(left===-360 || right===1020) mouth.push([...box.slice(0,5),42]);
+  }
+  const canyon=std(tRock,{color:0x96bbd8,roughness:.91},{top:1,rim:true});
+  S.openRift=merge(mouth,canyon,{cast:true});
+  S.openRift.visible=false;
   // 砂：棚の上、縦穴の口の奥、海底
   const mSand = std(tSand, { roughness: 0.92 });
-  floor(R[17], 1020, Dfr(17), 720, -203.7, mSand); floor(-360, R[17], Bk(17), 720, -203.7, mSand); floor(-360, 1020, -170, 300, SEABED + 0.3, std(tSand, { roughness: 0.92, color: 0xb8b4c8 }));
+  floor(R[17], 1020, Dfr(17), 720, -203.7, mSand); floor(-360, R[17], Bk(17), 720, -203.7, mSand);
 
   // ---- 生き物と草：絵をコードで作る ----
   // 枝珊瑚：根もとから枝分かれさせて描く
@@ -174,17 +283,24 @@ function build(THREE) {
       else if (q < 0.8) sprite(pick(mWeedDark), x, y - 1, D, fl, 4); } }
   // 壁の段（下の段が上の段より張り出している所）の上に植える
   for (let r = 1; r < ROWS; r++) { const y = -r * ROW, z = zoneOf(r);
+    backPlants=r>=36&&r<=47;
     if (L[r] - L[r - 1] >= 8) { const n = Math.min(4, 1 + ((L[r] - L[r - 1]) / 16 | 0)); for (let i = 0; i < n; i++) plant(z, L[r - 1] + 4 + rnd() * (L[r] - L[r - 1] - 8), y, rnd() < 0.3 ? -6 - rnd() * 12 : 6 + rnd() * 34); }
-    if (R[r - 1] - R[r] >= 8 && r !== 17) { const n = Math.min(4, 1 + ((R[r - 1] - R[r]) / 16 | 0)); for (let i = 0; i < n; i++) plant(z, R[r] + 4 + rnd() * (R[r - 1] - R[r] - 8), y, rnd() < 0.3 ? -6 - rnd() * 12 : 6 + rnd() * 34); }
+    if (R[r - 1] - R[r] >= 8 && r !== 17 && (r<65||r>82)) { const n = Math.min(4, 1 + ((R[r - 1] - R[r]) / 16 | 0)); for (let i = 0; i < n; i++) plant(z, R[r] + 4 + rnd() * (R[r - 1] - R[r] - 8), y, rnd() < 0.3 ? -6 - rnd() * 12 : 6 + rnd() * 34); }
+    backPlants=r>=20&&r<=47;
     const b0 = Bk(r - 1), b1 = Bk(r); if (b0 !== null && b1 !== null && b0 - b1 >= 10) for (let i = 0; i < 2; i++) plant(z, L[r] + 10 + rnd() * (R[r] - L[r] - 20), y, b1 + 3 + rnd() * (b0 - b1 - 5));
+    backPlants=false;
     if (z === 2 && b1 !== null && rnd() < 0.4) sprite(pick(mLichen), L[r] + 30 + rnd() * (R[r] - L[r] - 60), y - 11, b1 - 0.5, rnd() < 0.5); }
   for (let i = 0; i < 34; i++) plant(0, R[17] + 12 + rnd() * (R[16] - R[17] - 20), -203.7, i < 6 ? -14 + rnd() * 10 : 8 + rnd() * rnd() * 520);       // 棚の上
   for (let i = 0; i < 26; i++) plant(0, -40 + rnd() * (R[17] + 20), -203.7, Bk(17) + 8 + rnd() * 460);                                                                  // 縦穴の口の奥
-  for (let i = 0; i < 30; i++) plant(2, 60 + rnd() * 560, SEABED + 0.3, i < 5 ? -22 + rnd() * 12 : 10 + rnd() * 180);                                                // 海底
-  for (const [x, D] of [[112, -74], [128, -80], [548, -86], [566, -78]]) sprite(mKelpFg, x, SEABED, D, x % 3 === 0, 10);                                                             // いちばん手前を横切る、暗い昆布
-  flushSprites();
+  for (let i = 0; i < 30; i++) {const x=60+rnd()*514;plant(2,x,-Z.floorDepth(x)+.3,i<5?-22+rnd()*12:10+rnd()*180);}                                                // 海底
+  // Keep the tall foreground kelp in the west. The two fronds at the
+  // fork sit behind the diver so the lower path remains legible.
+  for (const [x, D] of [[112, -74], [128, -80]]) sprite(mKelpFg, x, -Z.floorDepth(x), D, x % 3 === 0, 10);
+  sprite(mKelp[1],540,-Z.floorDepth(540),54,false,8);
+  sprite(mWeedDark[0],557,-Z.floorDepth(557),44,true,4);
+  S.closedPlants=[];flushSprites(oldPlants);flushSprites();
   // 海底の石
-  { const m = std(tRock, { color: 0x7c7890, roughness: 0.9, flatShading: true }); for (let i = 0; i < 12; i++) { const r = 6 + rnd() * 12, g = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 0), m); g.position.set(70 + rnd() * 540, SEABED + r * 0.3, -(-20 + rnd() * 200)); g.scale.y = 0.6; g.rotation.set(rnd() * 6, rnd() * 6, 0); add(g, { cast: true }); } }
+  { const m = std(tRock, { color: 0x7c7890, roughness: 0.9, flatShading: true }); for (let i = 0; i < 12; i++) { const r = 6 + rnd() * 12, g = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 0), m); const x=70+rnd()*500;g.position.set(x,-Z.floorDepth(x)+r*.3, -(-20 + rnd() * 200)); g.scale.y = 0.6; g.rotation.set(rnd() * 6, rnd() * 6, 0); add(g, { cast: true }); } }
 
   // ---- 海底の観測ビーコン（暖色の点滅。洞の青緑との対比を作る） ----
   { const bx = 340, by = SEABED, mM = std(tMetal, { roughness: 0.5, metalness: 0.4 }), mH = std(tHaz, { roughness: 0.55, metalness: 0.2 });
@@ -202,7 +318,7 @@ function build(THREE) {
   for (const [x, y, D, c, w] of [[96, -800, 0, 0, 1], [566, -716, 0, 1, 1], [214, -474, 0, 0, 0]]) { const b = w ? Bk(Math.floor(-y / ROW)) : null; for (let i = 0; i < 5; i++) { const m = new THREE.Mesh(new THREE.PlaneGeometry(48, 10), mLichen[c]); m.position.set(x + (x < 300 ? -1 : 1) * (10 + i * 3) + (rnd() - 0.5) * 60, y + (i - 2) * 12 + 2, -((b || 80) - 0.6 - i * 0.01)); scene.add(m); } }
   // くらげ：ゆっくり上下しながら、傘を縮めて泳ぐ。2つだけ本物の光を持つ
   { const JC = [[130, 220, 255], [255, 140, 220], [170, 255, 200]], mj = JC.map(c => glow(jellyTex(c), 1.35, gl));
-    for (const [x, y, D, c, lit] of [[250, -640, 60, 0, 1], [420, -760, 110, 1, 1], [150, -700, 130, 2, 0], [500, -880, 40, 0, 0], [330, -930, 150, 1, 0], [230, -400, 44, 0, 0], [560, -600, 150, 2, 0]]) {
+    for (const [x, y, D, c, lit] of [[250, -640, 60, 0, 1], [361, -760, 110, 1, 1], [150, -700, 130, 2, 0], [500, -880, 40, 0, 0], [330, -930, 150, 1, 0], [230, -400, 44, 0, 0], [560, -600, 150, 2, 0]]) {
       const m = new THREE.Mesh(new THREE.PlaneGeometry(22, 30), mj[c]); scene.add(m); const h = { x, y, D: D - 1, r: 30, c: JC[c].map(v => v / 255), k: 0.4 }; S.halos.push(h);
       S.jellies.push({ m, x, y, D, ph: rnd() * 6.28, h, l: lit ? point(x, y, D, new THREE.Color(JC[c][0] / 255, JC[c][1] / 255, JC[c][2] / 255).getHex(), 0.7, 150) : null }); } }
 
@@ -217,7 +333,7 @@ function build(THREE) {
           vec3 c = mix(vec3(0.05, 0.3, 0.38), vec3(0.62, 0.95, 0.9), ca * 0.75 + 0.12) * mix(0.4, 1.5, win);
           float d = length(vW - uCam) * uFogD; c = mix(uFogC * 1.1, c, exp(-d * d * 0.55));
           gl_FragColor = vec4(c, 1.0); }` }));
-    m.rotation.x = -Math.PI / 2; m.position.set(330, 0, -1300); m.frustumCulled = false; scene.add(m); }
+    S.flatSea=m; m.rotation.x = -Math.PI / 2; m.position.set(330, 0, -1300); m.frustumCulled = false; scene.add(m); }
   // ---- 背景：水の色の階調（カメラの深さに合わせて、上が明るく下が暗い）と、外海の岩の影 ----
   { const N = 256, d = new Uint8Array(N * 4); for (let i = 0; i < N; i++) { const w = water(-1100 + i / (N - 1) * 1200); d[i * 4] = Math.min(255, w.fog[0] * 290); d[i * 4 + 1] = Math.min(255, w.fog[1] * 290); d[i * 4 + 2] = Math.min(255, w.fog[2] * 290); d[i * 4 + 3] = 255; }
     const t = new THREE.DataTexture(d, 1, N, THREE.RGBAFormat); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true;
@@ -240,6 +356,9 @@ function build(THREE) {
     const bl = (t % 2.6) < 0.22 || ((t % 2.6) > 0.4 && (t % 2.6) < 0.56) ? 1 : 0.1; S.beacon.mat.color.set(0xffa040).multiplyScalar(3 * bl); S.beacon.light.l.intensity = S.beacon.light.base * bl; S.beacon.halo.k = 0.7 * bl;
   };
   S.kit = { makeTex, std, glow, add, hash2 };
+  S.fanLight=point(976,-858,16,0xff962c,1,187);
+  S.spurLight=point(733,-878,8,0x56e5ff,.65,160);
+  S.terrain=buildTerrain(THREE,S,Z);
   return S;
 }
 })(typeof globalThis !== 'undefined' ? globalThis : this);
