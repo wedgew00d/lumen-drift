@@ -69,7 +69,7 @@ with sync_playwright() as pw:
                 snap('rotated')
             tap('#logOpen');tap('#guideTab')
             assert p.inner_text('#recordName')=='灯籠ダコ'
-            assert '1 / 12' in p.inner_text('#guideTab')
+            assert '1 / 13' in p.inner_text('#guideTab')
             tap('#revisit');ev('g.fast(64)')
             assert ev('g.observation.watching && wr.age<0')
             tap('#jump');ev('g.fast(3)')

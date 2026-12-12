@@ -153,7 +153,7 @@ function hitBody(x,y){
 }
 function bubble(s, x, y, big) { if (s.bubbles.length > 110) return; const r = s.rnd; s.bubbles.push({ x: x + (r() - 0.5) * 3, y, vx: (r() - 0.5) * 0.4, vy: 0.25 + r() * 0.2, r: big ? (r() < 0.3 ? 3 : 2) : (r() < 0.25 ? 2 : 1), w: r() * 6.283, life: 520 }); }
 
-function step(s, inp, night=0) {
+function step(s, inp, night=0, life=null) {
   const p = s.p; p.t++; s.frame++;
   let ax = inp.ax !== undefined ? inp.ax : (inp.right ? 1 : 0) - (inp.left ? 1 : 0), ay = inp.ay !== undefined ? inp.ay : (inp.up ? 1 : 0) - (inp.down ? 1 : 0);
   const m = Math.hypot(ax, ay); if (m > 1) { ax /= m; ay /= m; }
@@ -191,6 +191,14 @@ function step(s, inp, night=0) {
     if (f.x < b[0]) fx += 0.05; if (f.x > b[1]) fx -= 0.05; if (f.y < b[2]) fy += 0.05; if (f.y > b[3]) fy -= 0.05; if (f.d < b[4]) fd += 0.03; if (f.d > b[5]) fd -= 0.03;
     const px = f.x - p.x, py = f.y - p.y, pq = px * px + py * py + f.d * f.d * 0.6;
     if (pq < 3600) { const k = (1 - pq / 3600) * 0.34 / (Math.sqrt(pq) + 1); fx += px * k * 6; fy += py * k * 6; fd += (f.d >= 0 ? 1 : -1) * k * 2; f.fear = 1; } else f.fear *= 0.97;
+    if(life){
+      const push=life.danger(f.x,f.y);
+      if(push>0){
+        fx+=push*(f.x<life.origin.x?-.16:.16);
+        fy+=push*(f.y<life.head.y?-.13:.13);
+        f.fear=Math.max(f.fear,push);
+      }
+    }
     f.vx += fx; f.vy += fy; f.vd = (f.vd + fd) * 0.93;
     const sp = Math.hypot(f.vx, f.vy), lo = 0.55, hi = 1.15 + f.fear * 1.5; if (sp > hi) { f.vx *= hi / sp; f.vy *= hi / sp; } else if (sp < lo) { f.vx *= lo / (sp + 0.001); f.vy *= lo / (sp + 0.001); if (sp < 0.01) f.vx = lo; }
     f.vy *= 0.985;

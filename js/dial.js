@@ -8,13 +8,15 @@ function createTimeDial(day,weather,tide,sound,change){
   let owner=null,stamp='';
   const fronts=Array.from($('weatherPresets').children);
   const strip=$('frontTrack').firstElementChild;
-  let forecast=weather.mode!=='clear';
+  let forecast=tide.hunt?'life':weather.mode!=='clear';
   function tab(show){
     forecast=show;
+    $('lifeControls').hidden=show!=='life';
+    $('lifeTab').setAttribute('aria-pressed',show==='life');
     $('tideControls').hidden=show!=='tide';
     $('tideTab').setAttribute('aria-pressed',show==='tide');
     $('weatherControls').hidden=show!==true;
-    $('timeControls').hidden=show;
+    $('timeControls').hidden=!!show;
     $('weatherTab').setAttribute('aria-pressed',show===true);
     $('clockTab').setAttribute('aria-pressed',!show);
     place();
@@ -26,10 +28,17 @@ function createTimeDial(day,weather,tide,sound,change){
   }
   fronts.forEach(el=>el.onclick=()=>choose(el.dataset.weather));
   const tides=Array.from(panel.querySelectorAll('[data-tide]'));
+  $('lifeTab').onclick=()=>tab('life');
+  $('lifeRest').onclick=()=>{tide.choose('off');change();refresh();};
+  $('sing').onclick=()=>{
+    if(day.mode==='classic')day.rate('fixed');
+    if(!tide.quiet)tide.choose('auto');
+    close();sound();change('sing');refresh();
+  };
   $('tideTab').onclick=()=>tab('tide');
   tides.forEach(el=>el.onclick=()=>{
     if(day.mode==='classic')day.rate('fixed');
-    tide.choose(el.dataset.tide);sound();change();refresh();
+    tide.choose(el.dataset.tide);sound();change(el.dataset.tide);refresh();
     if(tide.active)close();
   });
   $('weatherTab').onclick=()=>tab(true);
@@ -75,6 +84,10 @@ function createTimeDial(day,weather,tide,sound,change){
     forecastUI(old);
     const selected=tide.quiet?'off':tide.phase||'auto';
     tides.forEach(el=>el.setAttribute('aria-pressed',!old&&el.dataset.tide===selected));
+    $('lifeRest').setAttribute('aria-pressed',tide.quiet);
+    $('lifeStatus').textContent=old?'場面を選ぶと新しい照明に戻ります':
+      tide.quiet?'静穏　·　潮と夜渡りを休止中':tide.hunt?tide.title+'　·　群れの動きと灯りに注目':
+      '深海で待つか、場面を選んで呼び出せます';
     $('tideStatus').textContent=old?'潮を選ぶと新しい照明に戻ります':
       tide.quiet?'静穏　·　海の呼吸を休止中':tide.active?tide.title+'　·　通過後は自然に戻ります':
       '自然　·　潮の巡りを待つか、現象を選択';
@@ -82,7 +95,7 @@ function createTimeDial(day,weather,tide,sound,change){
     for(const el of actions){
       el.dataset.sky=old?1:phase;
       el.querySelector('b').textContent=old?'旧照明':time;
-      el.setAttribute('aria-label','海の時間・天候・潮　'+(old?'旧照明':time+' '+weather.title));
+      el.setAttribute('aria-label','海の時間・天候・潮・生態　'+(old?'旧照明':time+' '+weather.title));
     }
     const title=old?'旧照明':time;
     $('dialHour').textContent=title;

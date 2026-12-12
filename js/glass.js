@@ -5,12 +5,12 @@ function glassMedusa(T,pmat,mkRT,pass,seaLife,storm){
   scene.add(root);
   const slot=value=>({value});
   const U={
-    seaLife,storm,optics:slot(false),mag:slot(1),cascade:slot(0),clock:slot(0),stroke:slot(0),beat:slot(0),arrival:slot(-10),diffuseBell:slot(true),
+    seaLife,storm,optics:slot(false),mag:slot(1),hush:slot(0),cascade:slot(0),clock:slot(0),stroke:slot(0),beat:slot(0),arrival:slot(-10),diffuseBell:slot(true),
     zScene:slot(null),pixels:slot(new T.Vector2()),beam:slot(new T.Vector3()),
     lamp:slot(new T.Vector3()),power:slot(0),history:slot(null),follow:slot(false)
   };
   const shared=`
-    uniform float clock,stroke,beat,arrival,cascade;
+    uniform float clock,stroke,beat,arrival,cascade,hush;
     uniform vec4 seaLife,storm;
     uniform bool optics;
     const float TAU=6.28318530718;
@@ -33,7 +33,7 @@ function glassMedusa(T,pmat,mkRT,pass,seaLife,storm){
     uniform vec2 pixels;
     void emit(vec3 radiance,float opacity){
       if(gl_FragCoord.z >= texture2D(zScene,gl_FragCoord.xy/pixels).r)discard;
-      gl_FragColor=vec4(max(vec3(0.),radiance),clamp(opacity,0.,1.));
+      gl_FragColor=vec4(max(vec3(0.),radiance)*(1.-.968*hush),clamp(opacity,0.,1.));
     }
   `;
   function batch(geo,order,vs,fs,extra={}){
@@ -410,7 +410,7 @@ function glassMedusa(T,pmat,mkRT,pass,seaLife,storm){
     root.rotation.set(-.034+.11*Math.sin(g.t*.74),g.t*.13,-.17+.10*Math.sin(g.t*.7),'ZXY');
     root.updateMatrixWorld(true);
     U.clock.value=g.t;U.beat.value=g.beat;U.stroke.value=g.stroke;
-    U.arrival.value=g.arrival;U.cascade.value=g.tide;U.diffuseBell.value=diffuse;
+    U.arrival.value=g.arrival;U.cascade.value=g.tide;U.hush.value=g.hush;U.diffuseBell.value=diffuse;
     U.zScene.value=stage.depthTexture;U.pixels.value.set(w,h);
     U.lamp.value.copy(spot.position);
     U.beam.value.subVectors(spot.target.position,spot.position).normalize();

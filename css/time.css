@@ -114,16 +114,16 @@ body.touch #frame.band #perf{top:calc(2% + 36px)}
 /* Tidal events share the existing clock and the photo finder. */
 #timePanel .dayHead button:not(#closeTime){padding:5px 9px}
 #timePanel #dialHour{margin-left:auto}
-#tideScenes,#tideModes{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
-#timePanel #tideScenes button,#timePanel #tideModes button{border-color:#78a7bf50;font-size:12px;overflow:hidden}
-#timePanel #tideScenes button{padding-bottom:6px}
-#timePanel #tideModes button{height:35px}
+:is(#tideScenes,#lifeScenes),:is(#tideModes,#lifeModes){display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+#timePanel :is(#tideScenes,#lifeScenes) button,#timePanel :is(#tideModes,#lifeModes) button{border-color:#78a7bf50;font-size:12px;overflow:hidden}
+#timePanel :is(#tideScenes,#lifeScenes) button{padding-bottom:6px}
+#timePanel :is(#tideModes,#lifeModes) button{height:35px}
 #timePanel [data-tide][aria-pressed=true]{border-color:#9df9eb!important}
 #timePanel [data-tide=stars]{color:#ffde9e;border-color:#ffd6858a!important}
-#tideModes{margin:12px 0 6px;grid-template-columns:1fr 1fr 1.25fr 1.55fr}
-#tideStatus{font-size:11px;text-align:center;color:#a7cad9}
-#tideScenes i{position:relative;background:linear-gradient(164deg,#27678c,#041731 83%);display:block;height:42px;overflow:hidden;margin-bottom:5px}
-#tideScenes i:after{content:"";position:absolute;inset:0}
+:is(#tideModes,#lifeModes){margin:12px 0 6px;grid-template-columns:1fr 1fr 1.25fr 1.55fr}
+:is(#tideStatus,#lifeStatus){font-size:11px;text-align:center;color:#a7cad9}
+:is(#tideScenes,#lifeScenes) i{position:relative;background:linear-gradient(164deg,#27678c,#041731 83%);display:block;height:42px;overflow:hidden;margin-bottom:5px}
+:is(#tideScenes,#lifeScenes) i:after{content:"";position:absolute;inset:0}
 #tideScenes [data-tide=shadow] i{background:radial-gradient(ellipse at 63% 35%,#60e9ee,#1e6298 55%,#081336)}
 #tideScenes [data-tide=shadow] i:after{background:#091c3d;clip-path:polygon(0 52%,36% 48%,46% 39%,27% 7%,50% 23%,62% 37%,77% 39%,89% 48%,78% 57%,64% 57%,56% 77%,29% 96%,43% 61%)}
 #tideScenes [data-tide=school] i:after{inset:15% -12%;background:radial-gradient(ellipse,#8bfff7 15%,transparent 42%) 0 0/10px 7px,radial-gradient(ellipse,#ffcf96 12%,transparent 36%) 6px 3px/13px 7px;transform:rotate(-14deg);mask-image:radial-gradient(ellipse,black 20%,transparent 79%)}
@@ -132,7 +132,20 @@ body.touch #frame.band #perf{top:calc(2% + 36px)}
 #frame #timeOpen[data-current]:not([data-current=""]),#studio #lensTime[data-current]:not([data-current=""]){border-color:#8bf3da;box-shadow:0 0 10px #32fbd538}
 #frame #timeOpen[data-current=stars],#studio #lensTime[data-current=stars]{border-color:#ffd79c;box-shadow:0 0 10px #fdb97166}
 @media(max-height:500px),(orientation:portrait){
-  #tideScenes i{height:32px}
-  #tideModes{margin:8px 0 5px}
+  :is(#tideScenes,#lifeScenes) i{height:32px}
+  :is(#tideModes,#lifeModes){margin:8px 0 5px}
   #timePanel .dayHead button:not(#closeTime){padding:5px}
+}
+#timePanel .dayHead button:not(#closeTime){padding:5px 6px}
+#lifeModes{grid-template-columns:1fr .8fr 1.25fr}
+#studio #lifeModes{grid-template-columns:1fr 1fr}
+#studio #sing{display:none}
+#lifeScenes [data-tide=gather] i:after{background:radial-gradient(ellipse at 50% 60%,#77ebf7 4%,#40e4faa4 21%,transparent 27%),radial-gradient(circle,#ffcd78 8%,transparent 18%) 0 0/16px 11px;mask-image:radial-gradient(ellipse,#000 20%,transparent 77%)}
+#lifeScenes [data-tide=hush] i{background:linear-gradient(110deg,transparent 25%,#477feb63,transparent 42%),linear-gradient(#101f4a,#020417)}
+#lifeScenes [data-tide=hunter] i{background:radial-gradient(ellipse,#060317 5%,#ffce80 7%,#e97641 13%,#712f2a 16%,#070822 37%,#112650)}
+#lifeScenes [data-tide=revive] i:after{background:radial-gradient(ellipse,#fff4b8 3%,#ffb14d55 13%,transparent 41%),radial-gradient(circle,#83e9ff 10%,transparent 18%) 0 0/13px 8px;transform:rotate(13deg);mask-image:radial-gradient(ellipse,#000 20%,transparent 76%)}
+#frame #timeOpen[data-current=hunter],#studio #lensTime[data-current=hunter]{border-color:#ffb062;box-shadow:0 0 10px #ee703650}
+@media(max-width:360px),(max-height:500px){
+  #timePanel .dayHead button:not(#closeTime){padding:4px 3px}
+  #timePanel .dayHead{gap:3px}
 }

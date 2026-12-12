@@ -240,6 +240,13 @@ function createProcession(T,S,Z,flowRect,tide){
           x=mix(x,(a-.5)*540.+11.*sin(height*6.+t+c*17.),fall);
           y=mix(y,(height-.5)*362.,fall);
         }
+        // Make a lane in front of the passing ray. Do this before resolving
+        // the ring so a tap can still push the two banks independently.
+        float bow=x*facing-((t-8.)*37.+46.);
+        float mid=20.+7.*sin(t*.58);
+        float flee=forces.x*g((bow-12.)*.009)*g((y-mid)*.015);
+        y+=sign(y-mid)*flee*(40.+22.*b);
+        x+=facing*flee*19.;
         vec2 p=vec2(x,y),world=home+p*sizeK;
         vec2 delta=world-ring.xy;
         float dist=length(delta);
@@ -277,7 +284,7 @@ function createProcession(T,S,Z,flowRect,tide){
   }
   let rays,fish,busy;
   function update(enabled,cam,width,height,velocity,center,age,night,wind){
-    visible=layer.visible=enabled&&tide.active;
+    visible=layer.visible=enabled&&tide.active&&!tide.hunt;
     if(!visible)return;
     if(!built){
       veil();rays=family();fish=shoal();built=true;

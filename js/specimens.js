@@ -26,7 +26,45 @@ function specimen(c,id,x,y,size,t,mini=false){
     if(!mini)glow(x,y,r*4,f+'66');dot(x,y,r,f);
   }
   function fin(path,...colors){shape(path,grad(-5,-16,23,64,...colors),'#80effca8',1.1);}
-  if(id==='astral'){
+  if(id==='hunter'){
+    const tip=20*Math.sin(t*1.17),sweep=9*Math.cos(t*1.17);
+    // A long, low silhouette. The sail and the barbels lag the tail.
+    glow(-13,-34,213,'#155ace91');
+    for(let i=0;i<5;i++){
+      const n=i-2,k=20*Math.sin(t*1.28-i*.24);
+      shape(`M-196 12 Q-102 ${92+n*10} -31 ${82+4*n} T${111+i*14} ${82+k+i*6}`,
+        null,i===2?'#91e7ff':'#3895c8ac',1.75-i*.18);
+    }
+    c.save();
+    const sail=shape(`M-176 -33 Q-131 -117 -50 ${-97+sweep} C27 -96 72 15 189 ${tip-15}
+      L137 ${tip+5} Q32 -19 -38 -31 Z`,grad(0,-102,0,-20,'#62ddf7','#1e5694','#081732'),'#85e7ff',1.5);
+    c.clip(sail);
+    for(let i=0;i<33;i++){
+      const x=-183+i*10;
+      shape(`M${x} -6 q4 -45 ${31+sweep} -111`,null,'#05102b8c',5);
+    }
+    c.restore();
+    shape(`M-226 1 C-236 -59 -130 -75 -48 -51 C39 -26 112 ${tip+4} 232 ${tip-5}
+      Q172 ${tip+24} 39 12 C-63 13 -95 52 -196 31 Q-224 26 -226 1`,
+      grad(0,-63,0,35,'#3379ae','#102948','#07132b','#142a4a'),'#69c5eb',1.7);
+    shape(`M-93 8 Q-8 6 79 ${52+9*wave} Q-47 ${46+sweep} -93 8`,
+      grad(0,9,0,49,'#0c2040','#215184'),'#347caa',1.8);
+    for(let i=0;i<5;i++){
+      const x=-135+i*12;
+      shape(`M${x} -29 q10 18 -5 42 q20 -22 5 -42`,'#ff995d','#a64c47');
+    }
+    for(let i=0;i<23;i++){
+      const k=i/22,y=-35*(1-k)*(1-k)+k*tip;
+      dot(-66+i*12,y,3-k*2,'#74edff',1.7-k);
+    }
+    shape('M-225 9 q36 -9 61 3',null,'#7bd6f6',1.4);
+    glow(-173,-14,36,'#ff641bba');
+    const r=mini?17:12;
+    dot(-173,-14,r+2,'#7d392b',r*.82);
+    dot(-173,-14,r,'#ffb34b',r*.71);
+    dot(-173,-14,r*.24,'#220e21',r*.71);
+    dot(-177,-18,2,'#fff8cd');
+  }else if(id==='astral'){
     c.save();c.translate(0,6*wave);
     glow(-36,7,211,'#3caaff4a');
     // Read from the distant tail towards the face, as in the game lens.

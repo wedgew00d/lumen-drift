@@ -25,7 +25,8 @@ const kinds=[
   ['nautilus',6,'月虹オウムガイ','Moonbow nautilus','晶洞に入ったら、中央の大きな渦巻きを観察しよう。','光波に応えて殻の奥へ金色の光が走る。水を噴き出して後ずさると、周りの結晶が次々に明るくなる。'],
   ['weaver',4,'星織イワシ','Starlace shoal','星鯨の大空洞で「群泳」を選んでみよう。','星鯨の腹の下を、青緑の帯になって泳ぐ。光波を送ると金と紅の二手に分かれ、やがて隣の魚と向きをそろえる。'],
   ['lantern',7,'灯籠ダコ','Lantern octopus','船の裂け目を観察し、琥珀色の目を探そう。','朽ちた客船の住人。光波が届くと体を膨らませて浮き上がり、八本の腕の付け根から先端へ、灯りが走る。'],
-  ['astral',8,'星環竜','Astral oarfish','金色の瞳の近くで、光波を一度送ってみよう。','長い体を環のように巡らせる。瞳が光を捉えると鱗の列に沿って光が走り、遠い尾から低い歌が返る。']
+  ['astral',8,'星環竜','Astral oarfish','金色の瞳の近くで、光波を一度送ってみよう。','長い体を環のように巡らせる。瞳が光を捉えると鱗の列に沿って光が走り、遠い尾から低い歌が返る。'],
+  ['hunter',2,'夜渡り','Night voyager','無光層で時計の「生態」を開き、灯りが消えたらその場で待とう。','群れが二手に割れ、クラゲが光をしまう。暗がりを渡る銅色の瞳。長い尾が消えてから、ようやく小さな灯が戻り始める。']
 ];
 const region=(Z,p)=>Z.inAbyss(p)?8:Z.inWreck(p)?7:Z.inGeode(p)?6:Z.inVents(p)?5:Z.inBasin(p)?4:Z.inCave(p)?3:Z.zoneAt(p.y);
 const key='lumen-drift.log.v1';
@@ -89,7 +90,8 @@ function survey(Z,storage,notify){
   }
   function record(i,p){
     const [id,r]=kinds[i];
-    if(found[id]!==undefined||region(Z,p)!==r)return;
+    // The visitor roams all deep sites. Its home plate links back to the shaft.
+    if(found[id]!==undefined||(id==='hunter'?Z.zoneAt(p.y)!==2:region(Z,p)!==r))return;
     found[id]=Math.round(-p.y*Z.M_PER_UNIT*10)/10;
     dirty=true;
     if(notify)notify(i);

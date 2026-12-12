@@ -1,6 +1,7 @@
 // 音（最小限）。水の中のこもった低い音のループと、息の泡、ライトのスイッチ。最初の操作で鳴りはじめる。M で入切。
 (function (G) {
 'use strict';
+let bed=null,lastQuiet=-1;
 let c = null, master = null, on = true, volume = 20;
 const key = 'lumen-drift.audio.v1';
 try {
@@ -29,7 +30,7 @@ function start() { if (c) { if (c.state === 'suspended') c.resume(); return; }
     const n = c.sampleRate * 3, buf = c.createBuffer(2, n, c.sampleRate);
     for (let ch = 0; ch < 2; ch++) { const d = buf.getChannelData(ch); let b = 0; for (let i = 0; i < n; i++) { b = (b + (Math.random() * 2 - 1) * 0.02) * 0.995; d[i] = b * 6; } for (let i = 0; i < 2000; i++) { const k = i / 2000; d[i] *= k; d[n - 1 - i] *= k; } }
     const s = c.createBufferSource(); s.buffer = buf; s.loop = true; const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 320; const g = c.createGain(); g.gain.value = 0; g.gain.linearRampToValueAtTime(0.5, c.currentTime + 2);
-    s.connect(lp); lp.connect(g); g.connect(master); s.start(); } catch (_) { c = null; } }
+    bed=c.createGain();s.connect(lp);lp.connect(g);g.connect(bed);bed.connect(master); s.start(); } catch (_) { c = null; } }
 function blip(f0, f1, dur, vol, delay) { if (!c) return; const t = c.currentTime + (delay || 0), o = c.createOscillator(), g = c.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur);
   g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0005, t + dur); o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.02); }
 // Diffuse rain, then a few entrained bubbles per second. One stereo bed
@@ -79,6 +80,18 @@ function thunder(depth){
   setTimeout(()=>{rainBed.src.disconnect(lp);lp.disconnect();g.disconnect();},3600);
 }
 function event(e) { if (!c) return;
+  if(e.t==='chorus'){
+    blip(e.hz*1.013,e.hz,2,.009);
+    blip(e.hz*1.51,e.hz*1.5,1.62,.004,.16);
+    return;
+  }
+  if(e.t==='visitor'){
+    if(e.at===8){
+      blip(74,39,5.4,.022);
+      blip(111,58,4.9,.009,.38);
+    }else blip(e.at===22?198:297,e.at===22?220:330,2.3,.008);
+    return;
+  }
   if(e.t==='tide'){
     if(e.at===5||e.at===36){
       blip(86,54,4.2,.019);
@@ -161,6 +174,11 @@ function event(e) { if (!c) return;
   else if (e.t === 'zone') { blip(520, 520, 0.18, 0.04); blip(780, 780, 0.3, 0.035, 0.12); } }
 G.DiveAudio = {
   start, event, weather,
+  hush(amount){
+    if(!bed||Math.abs(amount-lastQuiet)<.012)return;
+    lastQuiet=amount;
+    bed.gain.setTargetAtTime(1-.86*amount,c.currentTime,.12);
+  },
   toggle() { if (!volume) { volume = 20; on = true; } else on = !on; update(); return on; },
   setVolume(v) {
     if (!Number.isFinite(v)) return;

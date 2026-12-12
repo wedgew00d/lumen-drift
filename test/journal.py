@@ -126,7 +126,7 @@ with sync_playwright() as pw:
             ev('__game.input({right:true,boost:true});__game.fast(304);__game.input(null);__game.fast(60)')
             act('#logOpen')
             assert '9 / 9' in p.inner_text('#atlasTab')
-            assert '12 / 12' in p.inner_text('#guideTab')
+            assert '12 / 13' in p.inner_text('#guideTab')
             snap('chart')
             # The whale plate is also a shortcut to the guide.
             rect=p.locator('#bookArt').bounding_box()
@@ -141,6 +141,18 @@ with sync_playwright() as pw:
                 if i==10:snap('lantern')
                 if i==11:snap('astral')
                 if i in (2,4):snap(['','','jelly','','whale'][i])
+            # A preview of the silence alone must not unlock the visitor.
+            press('Escape')
+            ev("__game.warp(2);__game.tide.choose('hush');__game.fast(2)")
+            assert ev('__game.notebook.log.found.hunter===undefined')
+            ev("__game.tide.choose('hunter');__game.fast(2)")
+            act('#logOpen');act('#guideTab');pick(12)
+            assert '13 / 13' in p.inner_text('#guideTab')
+            assert p.inner_text('#recordName')=='夜渡り'
+            snap('hunter')
+            act('#revisit')
+            assert ev("__game.tide.hunt && __game.tide.seconds===0")
+            act('#logOpen');act('#guideTab')
             pick(2);act('#revisit')
             assert ev('__game.observation.watching && DiveLog.region(DiveSim,__game.sim.p)===2')
             act('#logOpen')
@@ -148,7 +160,7 @@ with sync_playwright() as pw:
             p.reload()
             assert ev('localStorage.getItem(DiveLog.key)')==data
             press('z')
-            assert '12 / 12' in p.inner_text('#guideTab')
+            assert '13 / 13' in p.inner_text('#guideTab')
             assert ev('s=>JSON.parse(s).track===JSON.parse(localStorage.getItem(DiveLog.key)).track',data)
         assert not errors,errors
         print('touch' if touch else 'keyboard/mouse','OK')

@@ -321,7 +321,7 @@ function build(THREE,bio) {
   // くらげ：ゆっくり上下しながら、傘を縮めて泳ぐ。2つだけ本物の光を持つ
   { const JC = [[130, 220, 255], [255, 140, 220], [170, 255, 200]], mj = JC.map(c => glow(jellyTex(c), 1.35, gl));
     for (const [x, y, D, c, lit] of [[250, -640, 60, 0, 1], [361, -760, 110, 1, 1], [150, -700, 130, 2, 0], [500, -880, 40, 0, 0], [330, -930, 150, 1, 0], [230, -400, 44, 0, 0], [560, -600, 150, 2, 0]]) {
-      const m = new THREE.Mesh(new THREE.PlaneGeometry(22, 30), mj[c]); scene.add(m); const h = { x, y, D: D - 1, r: 30, c: JC[c].map(v => v / 255), k: 0.4 }; S.halos.push(h);
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(22, 30), mj[c].clone()); scene.add(m); const h = { x, y, D: D - 1, r: 30, c: JC[c].map(v => v / 255), k: 0.4 }; S.halos.push(h);
       S.jellies.push({ m, x, y, D, ph: rnd() * 6.28, h, l: lit ? point(x, y, D, new THREE.Color(JC[c][0] / 255, JC[c][1] / 255, JC[c][2] / 255).getHex(), 0.7, 150) : null }); } }
 
   // ---- 水面（下から見上げる）。ゆらぐ光の網と、真上だけが明るい窓 ----
@@ -352,9 +352,11 @@ function build(THREE,bio) {
   for (let i = 0; i < 15; i++) { const x = -160 + i * 66 + rnd() * 40, len = 340 + rnd() * 200; S.shafts.push({ x, y: 2, D: -40 + rnd() * rnd() * 520, bx: x + len * 0.34, w0: 8 + rnd() * 12, w1: 44 + rnd() * 60, h: len, c: [0.7, 1, 0.9], k: 0.16 + rnd() * 0.16, seed: rnd() }); }
   S.sunHalo = { x: 250, y: 6, D: 340, r: 330, c: [0.75, 1, 0.92], k: 0.5 }; S.halos.push(S.sunHalo);
 
-  S.update = function (t) {
+  S.update = function (t,life) {
     for (const j of S.jellies) { const u = (t * 0.55 + j.ph) % 6.283, pulse = Math.max(0, Math.sin(u)), y = j.y + Math.sin(t * 0.21 + j.ph) * 16 + pulse * 2, x = j.x + Math.sin(t * 0.13 + j.ph * 2) * 12;
-      j.m.position.set(Math.round(x), Math.round(y), -j.D); j.m.scale.set(1 - pulse * 0.1, 1 + pulse * 0.08, 1); j.h.mesh && j.h.mesh.position.set(x, y + 4, -j.D + 1); j.h.k = 0.32 + pulse * 0.14; if (j.l) { j.l.l.position.set(x, y, -j.D); j.l.l.intensity = j.l.base * (0.8 + pulse * 0.4); } }
+      const shine=1-.97*life.hush(x,y)+.64*life.revive(x,y);
+      j.m.material.color.setScalar(1.35*shine);
+      j.m.position.set(Math.round(x), Math.round(y), -j.D); j.m.scale.set(1 - pulse * 0.1, 1 + pulse * 0.08, 1); j.h.mesh && j.h.mesh.position.set(x, y + 4, -j.D + 1); j.h.k = (0.32 + pulse * 0.14)*shine; if (j.l) { j.l.l.position.set(x, y, -j.D); j.l.l.intensity = j.l.base * (0.8 + pulse * 0.4)*shine; } }
     const bl = (t % 2.6) < 0.22 || ((t % 2.6) > 0.4 && (t % 2.6) < 0.56) ? 1 : 0.1; S.beacon.mat.color.set(0xffa040).multiplyScalar(3 * bl); S.beacon.light.l.intensity = S.beacon.light.base * bl; S.beacon.halo.k = 0.7 * bl;
   };
   S.kit = { makeTex, std, glow, add, hash2 };

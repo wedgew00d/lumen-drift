@@ -68,7 +68,7 @@ function createChart(Z,log,stations){
   // Place recovered plates in the negative space above the caves. Coordinates
   // are in the cross section, not the live positions of the animals.
   const plates=[[850,88,235],[833,310,251],[476,634,244],[1125,383,224],
-    [1486,194,480],[1730,372,166],[2114,227,278],[2389,285,301],[2982,194,400],[1850,126,258],[3820,167,345],[5050,184,698]];
+    [1486,194,480],[1730,372,166],[2114,227,278],[2389,285,301],[2982,194,400],[1850,126,258],[3820,167,345],[5050,184,698],[424,261,372]];
   let mag=1,cx=Z.WORLD/2,cy=522,scale=1,boxes=[],icons=[];
   function focus(i){
     cx=mag===1?Z.WORLD/2:stations[i][0];

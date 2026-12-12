@@ -1,6 +1,6 @@
 # LUMEN DRIFT 制作ノートと引き継ぎ
 
-2026-12-13 更新 · v0.19.0「海の呼吸」 · [v0.6.0「星灯洞」の公開時点](https://github.com/wedgew00d/lumen-drift/tree/b60d3ce412aa2d669824e1bc5e8ec75a357c6f1a) · [プレイ](https://wedgew00d.github.io/lumen-drift/) · [LINE 用](https://wedgew00d.github.io/lumen-drift/?openExternalBrowser=1) · [版別の制作記録](README.md)
+2026-12-13 更新 · v0.20.0「深海の生態系」 · [v0.6.0「星灯洞」の公開時点](https://github.com/wedgew00d/lumen-drift/tree/b60d3ce412aa2d669824e1bc5e8ec75a357c6f1a) · [プレイ](https://wedgew00d.github.io/lumen-drift/) · [LINE 用](https://wedgew00d.github.io/lumen-drift/?openExternalBrowser=1) · [版別の制作記録](README.md)
 
 **コードだけで、生きた深海水族館を作る。** 水をかき混ぜると流れが残り、光波を送ると生物が応える。クリア条件は設けていない。泳ぎながら何かを見つけ、立ち止まって観察する体験が中心。
 
@@ -13,6 +13,27 @@
 **試遊で受けた評価**　v0.2.0 で浅瀬は良くなった一方、水面は薄い板に見え、深海は少し地味になった。物理的な減衰を入れても絵の魅力を保ちたい、という要望があった。立体化したクラゲは特に好評。音が大きいという指摘を受け、初回音量を20%に下げて音量と消音の設定を保存した。
 
 **制作上の判断**　深海に青紫の斜光を入れ、近くの灯りは琥珀色に寄せた。暗部を残すと白いクラゲとダイバーの向きが読み取れる。別の作品へ移す際は、主役が背景に溶ける箇所を見つけ、光の当たる縁や反対色を置く位置から決める。色の組み合わせや音量の値はこの作品の調整例。
+
+### 魚が先に気づく　v0.20.0「深海の生態系」
+
+**[夜渡りに出会う](https://wedgew00d.github.io/lumen-drift/?hour=22&tide=hunt#life)**　／　[LINE 用](https://wedgew00d.github.io/lumen-drift/?openExternalBrowser=1&hour=22&tide=hunt#life)　／　[星鯨の歌と光の返事](https://wedgew00d.github.io/lumen-drift/?hour=22&tide=auto#choir)
+
+| 静寂が訪れて約2秒 | 夜渡りの通過 |
+|---|---|
+| ![光源と散乱を絞った無光層](docs/v0200/hush.jpg) | ![夜渡りの銅色の目と青い背びれ](docs/v0200/hunter.jpg) |
+| ![星鯨に光で応じる群れ](docs/v0200/choir.jpg) | ![潜航手帳の夜渡り](docs/v0200/plate.jpg) |
+
+**今回の狙い**　前版で好評だったのは「海の呼吸」。その前には巨大なものを眺めるだけでもボス戦を想像すると怖い、という感想があった。そこで群れが逃げたあと、主役の姿が見えない時間を残した。夜渡りという名と銅色の瞳は今回の制作上の判断。戦闘は入れていない。
+
+**時間と空間**　`tide.js` の60 Hzの時計を共有。`#life` は縦穴の定点から開始し、2秒の灯の群れ、7秒の静寂、13秒の夜渡り、25秒の灯の帰還に時計から飛べる。38秒で自然に戻る。自動運転中は4回を一組とし、3回目の開始時に無光層なら夜渡りに置き換える。4回目の星降りは従来通り。手帳やカメラを開いても進めない。`serial` ごとに中心と倍率を固定するので、泳いで離れても巨影がついてこない。
+
+**先に逃げる群れ**　`ecology.js` の `danger` を遊泳魚と星織イワシの加速度に加え、仲間への追従や壁回避を残した。GPU上の見張りの群れは位置によって先に散る時刻をずらす。巨大クラゲの小さな共生生物は傘の中心と収縮量を受け、周りを回りながら流体速度と光波に反応する。警戒が解けると傘の近くから二度光る。旧版の回遊群にも巨影の進路を空ける動きを足した。
+
+**暗くする場所を決める**　最初の試写では静寂の暗さを通過中もそのまま掛けたため、背びれが背景に溶けた。登場時に全体の減光を緩め、奥の青い光で輪郭を出した。光芒方向に伸ばした影の幅とぼかしは頭から下に離れるほど広がる。最終合成の近似で、地形ごとの光線追跡はしていない。クラゲは発光面、にじみ、周辺光源を連動させる。小さなクラゲは同色の個体が材質を共有していたので、複製して個別に調光した。写真で時刻を止めたまま場面を選べるように、描画直前にも評価している。
+
+**返歌**　光波を送った時刻から星鯨に届くまでの時間を引き、実際に鳴いた瞬間に目の投影位置を記録。ここから `0.43 + 距離 / 87` 秒後に第一波、1.18秒遅れて弱い第二波が通る。音を切っても視覚の応答は残る。静寂で絞るのは海中の環境音だけ。プレイヤーの音量や消音設定は変更しない。
+
+**発見と保存**　深い水域のいずれでも、撮影外で夜渡りの目が画角に入ると記録。図鑑では再観察しやすい無光層の縦穴を案内する。既存の12個のIDと並びは保ち、`hunter` を末尾に追加。生物図鑑の列数、地図上の標本座標、図鑑の「現地へ」、スマホの2段表示を一緒に検査する。
 
 ### 海そのものが呼吸して見える間合い　v0.19.0
 
@@ -284,6 +305,7 @@ v0.13.0 の群れに好評をもらった。今回は星鯨と群れのタイミ
 
 | やりたいこと | 最初に読む箇所 | つながっている処理 |
 |---|---|---|
+| 夜渡りと捕食者への反応 | [ecology.js](js/ecology.js) の `sample`、`danger`、`hush` と [nocturne.js](js/nocturne.js) | [生態の選択画面](docs/v0200/dial.jpg)、[遊泳魚](js/sim.js)、[星織イワシ](js/shoal.js)、[星鯨](js/whale.js)、[図鑑](js/journal.js) |
 | 潮の周期と見せ場 | [tide.js](js/tide.js) の `step` と [procession.js](js/procession.js) の `relay`、`update` | [潮の選択画面](docs/v0190/dial.jpg)と [dial.js](js/dial.js)、[main.js](js/main.js) の `draw` と `seaTime` |
 | 星環竜と全景 | [abyss.js](js/abyss.js) の `cross`、`pulse`、`tick`、[main.js](js/main.js) の `reveal` | [terrain.js](js/terrain.js)、[audio.js](js/audio.js)、[chart.js](js/chart.js) |
 | 沈没船と灯籠ダコ | [wreck.js](js/wreck.js) の船体、[octopus.js](js/octopus.js) の `pulse`、`tick`、`wreckSediment` | [sim.js](js/sim.js) の `decks`、[current.js](js/current.js)、[logbook.js](js/logbook.js)、[chart.js](js/chart.js) |
@@ -319,8 +341,9 @@ v0.13.0 の群れに好評をもらった。今回は星鯨と群れのタイミ
 
 **負荷の原因を切り分ける。** `main.js` は60 Hzの `tick` で遊泳とイベントを進め、`update` で画角・姿勢・ライトを合わせ、`draw` で流体と描画を更新する。まず `G` で流体、次に「演出・音」で散乱の品質や影を個別に比較する。切り替える度に元の状態へ戻す。
 
-| v0.19.0 の処理 | 変更前に知っておくこと |
+| v0.20.0 の処理 | 変更前に知っておくこと |
 |---|---|
+| 生態 | 共生生物216、見張り324、返歌210の計750枠を1回のインスタンス描画にまとめた。必要な場面だけ表示。夜渡りの体とひれとひげは1メッシュ、逆光は別の面。新規の全画面描画先は追加していない |
 | 雨 | 2種の波紋を水面のシェーダー内で評価。気泡は315セル×8点の1バッチを雨天の水面付近で追加。天候専用の描画先は持たない |
 | 流体 | 局所の速度・圧力240×144、色素480×288、圧力反復10回。GPU 粒子は144×144の状態を交互に更新する。20,736は全域の枠数 |
 | 熱水域 | 全域の壁マスクは1552×278。煙の面156枚、上昇粒子462個、エビ36匹。噴流は既存の流体パスに、熱の屈折は最終合成に加えた。流体用の追加の描画先はない |
@@ -344,6 +367,7 @@ node test/shoal.js
 node test/day.js
 node test/weather.js
 node test/tide.js
+node test/ecology.js
 python -m pip install playwright
 python -m playwright install chromium
 python test/comparisons.py
@@ -362,8 +386,10 @@ python test/weather.py captures/weather
 python test/wreck.py captures/wreck
 python test/abyss.py captures/abyss
 python test/tide.py captures/tide
+python test/ecology.py captures/ecology
 ```
 
+- [ecology.js](test/ecology.js) は深度による自然出現、二つの群れの進路、返歌の遅延と音を検査。[ecology.py](test/ecology.py) は一巡、消灯、撮影、タッチ、回転、流体なしの端末、星鯨への移動を検査。[journal.py](test/journal.py) は静寂だけでは記録されないこと、13件の保存、再訪を確認する。
 - [tide.js](test/tide.js) は自然出現、4回目の星降り、停止、音の順番を検証する。[tide.py](test/tide.py) は9水域の描画、スマホの縦横切り替え、写真の時刻と潮の記録、動きを減らす設定と流体非対応時の選択を確認する。
 - [abyss.py](test/abyss.py) は最初の光波、瞳とカメラの位置、全景に切り替わる時間、発音順、応答の再開、撮影中の停止、全景の手動操作、画面回転、流体なしと動きを減らす設定を確認する。旧版の海図からの移行は [logbook.js](test/logbook.js)、小画面の地名タップは [journal.py](test/journal.py)。
 - [wreck.py](test/wreck.py) はPC・縦持ち・横持ち・流体非対応の条件で、光波と砂の先行、発音順、浮上、図鑑からの再訪を検査。PCでは停止中の撮影、通路の横断と上昇、演出の切替も確認。[terrain.js](test/terrain.js) で鉄板と流体の壁、[logbook.js](test/logbook.js) で旧海図の移行を検査する。
@@ -383,7 +409,9 @@ python test/tide.py captures/tide
 - 変更箇所に応じて [水と旧描画](test/water.py)、[マンタ](test/rift.py)、[膜と操作](test/glass.py)、[生物照明](test/bio.py)、[音量保存](test/audio.py)、[FPS 表示](test/perf.py) を使う。
 - `index.html?manual` では自動進行が止まる。開発者コンソールで `__game.warp(2)` はキーの `3` に相当する。続けて `__game.fast(60)` は60回のシミュレーションと姿勢更新の後に1回描画する。流体や触手の時間経過を見るときは `__game.step(1)` を繰り返す。停止中の見比べは `__game.draw()` だけを呼ぶ。
 
-**次の検証候補**　Pixel 9a で時刻と構図を固定して「静穏」と「星降りの潮」を比較。最初の通過時のメッシュ作成とシェーダーのコンパイル、二度目以降の半透明の重なりを分けて観察したい。今回の実機速度と本体スピーカーの聴こえ方は未測定。
+**次の検証候補**　Pixel 9a の横画面で初回の消灯直後と再生2回目を比較する。夜渡りのメッシュは最初の登場時に作る。初回だけ止まる場合はシェーダーの準備と生成時刻を分けて測る。夜渡りの低音の聴こえ方、実機の速度、LINE 内ブラウザは未確認。
+
+**海の呼吸の継続検証**　Pixel 9a で時刻と構図を固定して「静穏」と「星降りの潮」を比較。最初の通過時のメッシュ作成とシェーダーのコンパイル、二度目以降の半透明の重なりを分けて観察したい。今回の実機速度と本体スピーカーの聴こえ方は未測定。
 
 **星環の淵の継続検証**　Pixel 9a の横画面で、瞳に寄ってから尾が光るまでのフレーム間隔を確認。特に縮小時にひれがちらつくか、最後の低音が本体スピーカーでも届くかは実機で未確認。
 

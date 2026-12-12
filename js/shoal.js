@@ -74,7 +74,7 @@ function shoalModel(Z){
     }
     if(n){const k=2.4/n;f.ax+=wx*k;f.ay+=wy*k;f.az+=wz*k;}
   }
-  function step(p,body,audio,night=0){
+  function step(p,body,audio,night=0,life=null){
     lift+=(night-lift)*(1-Math.exp(-dt*.83));
     time+=dt;
     buckets.fill(-1);
@@ -136,6 +136,11 @@ function shoalModel(Z){
       if(audio)audio.event({t:'weave',closing:true});
     }
     for(const f of fish){
+      if(life){
+        const push=life.danger(f.x,f.y);
+        f.ax+=(f.x<life.origin.x?-210:210)*push;
+        f.ay+=(f.y<life.head.y?-185:185)*push;
+      }
       f.vx=clamp(f.vx+f.ax*dt,-85,85);
       f.vy=clamp(f.vy+f.ay*dt,-106,106);
       f.vz=clamp(f.vz+f.az*dt,-68,68);
@@ -280,13 +285,13 @@ function createShoal(T,S,Z,flowRect){
       gl_FragColor=vec4(color,.109*exp(-d*6.4)+.16*exp(-d*51.)+
         streak*(.085*exp(-y*y*12.)+.264*exp(-y*y*160.)));
     }`,true);
-  function update(camera,w,h,tide,visible,lens,relay){
+  function update(camera,w,h,tide,visible,lens,relay,life){
     root.visible=visible&&camera.x+w/2>1310&&camera.x-w/2<1790&&camera.y< -390;
     if(!root.visible)return false;
     shared.clock.value=model.time;
     shared.tide.value=tide;
     shared.moving.value=!!tide;
-    shared.intensity.value=.64+.36*lens;
+    shared.intensity.value=(.64+.36*lens)*(1-.94*life.hush(1550,-848));
     let seen=0;
     for(let i=0;i<fish.length;i++){
       const f=fish[i],k=250/(250-f.z);

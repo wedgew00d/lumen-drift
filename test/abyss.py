@@ -75,7 +75,7 @@ with sync_playwright() as pw:
         if touch:
             tap('#logOpen');tap('#guideTab')
             assert p.inner_text('#recordName')=='星環竜'
-            assert '1 / 12' in p.inner_text('#guideTab')
+            assert '1 / 13' in p.inner_text('#guideTab')
             tap('#revisit');ev('g.fast(61)')
             assert ev("g.observation.watching && a.age<0 && !a.view")
             tap('#jump');ev('g.fast(3)')
