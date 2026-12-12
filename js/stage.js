@@ -217,7 +217,7 @@ function build(THREE) {
           vec3 c = mix(vec3(0.05, 0.3, 0.38), vec3(0.62, 0.95, 0.9), ca * 0.75 + 0.12) * mix(0.4, 1.5, win);
           float d = length(vW - uCam) * uFogD; c = mix(uFogC * 1.1, c, exp(-d * d * 0.55));
           gl_FragColor = vec4(c, 1.0); }` }));
-    m.rotation.x = -Math.PI / 2; m.position.set(330, 0, -1300); m.frustumCulled = false; scene.add(m); }
+    S.flatSea=m; m.rotation.x = -Math.PI / 2; m.position.set(330, 0, -1300); m.frustumCulled = false; scene.add(m); }
   // ---- 背景：水の色の階調（カメラの深さに合わせて、上が明るく下が暗い）と、外海の岩の影 ----
   { const N = 256, d = new Uint8Array(N * 4); for (let i = 0; i < N; i++) { const w = water(-1100 + i / (N - 1) * 1200); d[i * 4] = Math.min(255, w.fog[0] * 290); d[i * 4 + 1] = Math.min(255, w.fog[1] * 290); d[i * 4 + 2] = Math.min(255, w.fog[2] * 290); d[i * 4 + 3] = 255; }
     const t = new THREE.DataTexture(d, 1, N, THREE.RGBAFormat); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true;

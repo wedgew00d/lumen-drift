@@ -2,7 +2,7 @@
 // 1コマの流れ：影（ライトの1灯）→ 舞台（低解像度＋奥行き。粒と泡も一緒）→ もやと光（別の絵）→ にじみ・ぼかし → 画面の解像度で合成（ここで水のゆらぎを掛ける）。
 (function () {
 'use strict';
-const VERSION = 'v0.2.0';
+const VERSION = 'v0.2.1';
 const Z = DiveSim, AU = window.DiveAudio;
 const $ = id => document.getElementById(id), clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const frame = $('frame'), canvas = $('c');
@@ -11,8 +11,8 @@ const A = Diver.mkActor(); Diver.step(A, sim.p);
 
 // 演出の入切（保存しない）
 let paused=false, redraw=true;
-const FX = {old:false,scatter:true,absorb:true,refract:true,film:true,fine:!matchMedia('(pointer:coarse)').matches, flow:true, on: true, shadow: true, rim: true, atmo: true, caus: true, snow: true, wob: true, bloom: true, dof: true, grade: true, hud: true, ok: true };
-const FXKEYS = [['on', '演出ぜんぶ'], ['scatter','体積散乱・ライトの影'], ['fine','散乱の高精度化（12 → 28）'],
+const FX = {old:false,prior:false,swell:true,art:true,scatter:true,absorb:true,refract:true,film:true,fine:!matchMedia('(pointer:coarse)').matches, flow:true, on: true, shadow: true, rim: true, atmo: true, caus: true, snow: true, wob: true, bloom: true, dof: true, grade: true, hud: true, ok: true };
+const FXKEYS = [['on', '演出ぜんぶ'], ['swell','波の立体化・鏡像'],['art','深海の光彩'], ['scatter','体積散乱・ライトの影'], ['fine','散乱の高精度化（12 → 28）'],
   ['absorb','水中の色吸収'],['refract','水流と光波の屈折'],['film','トーンマップと自動露出'],['flow','発光流体・遊泳粒子'], ['atmo', '光の筋・もや・光の輪'], ['caus', 'コースティクス（光の網）'], ['snow', 'マリンスノー・泡'], ['wob', '水のゆらぎ'], ['shadow', '影（ライト）'], ['rim', 'キャラの縁の光'],
   ['bloom', 'ブルーム'], ['dof', '被写界深度（遠景をぼかす）'], ['grade', '色調整・ビネット・粒'], ];
 const on = k => FX.on && FX[k];
@@ -47,10 +47,11 @@ const mBright = pmat('varying vec2 v; uniform sampler2D t, ta; uniform float uA;
   { t: { value: null }, ta: { value: null }, uA: { value: 1 } });
 const current=HALF?spawnCurrent(THREE,renderer,Z,scene):null, bells=medusae(THREE,scene);
 let pulseAt=-10, center=new THREE.Vector2(), activeStir=null;
+const swell=createSwell(THREE,scene,SU);
 const water=waterLight(THREE,pmat,mkRT,pass,U.tNoise);
 const mFinal = pmat(`varying vec2 v;
 uniform vec2 base,beacon,ring;
-uniform bool newWater;
+uniform bool newWater,art;
 uniform vec4 effects;
 uniform sampler2D fogMap,meter;
 vec3 filmic(vec3 x){
@@ -87,8 +88,11 @@ uniform float age,fluid;
       if(distAt(uv0+off+more)>3.)off+=more;
     }
     vec2 uvs = (floor((uv0 + off) * uLow) + 0.5) / uLow, vv = v + off;
-    vec3 c = texture2D(tScene, uvs).rgb;
+    vec4 sampleScene = texture2D(tScene, uvs);
+    vec3 c=sampleScene.rgb;
     float D = distAt(uvs), coc = uOn.z * clamp((D - 110.0) / 480.0, 0.0, 0.92);
+    // Opaque wave sheet marks its pixels in alpha. Keep fine glints in focus.
+    if(abs(sampleScene.a-.312)<.004) coc*=.36;
     c = mix(c, texture2D(tBlur, vv).rgb, coc);
     float oc=smoothstep(-5.,5.,D);
     if(newWater){
@@ -134,6 +138,25 @@ uniform float age,fluid;
       c+=vec3(1.,.39,.1)*smoothstep(.48,.98,dens)*.5;
     }
     c+=vec3(.14,.88,1.)*exp(-abs(r-125.*age)*.68)*max(0.,1.-age*.56)*.8;
+    // Directional accents deliberately retain colour outside the physical extinction model.
+    if(art && world.y < -540.){
+      float depth=smoothstep(540.,730.,-world.y);
+      float x=world.x-.38*(world.y+870.)+3.*sin(world.y*.033+uT*.52);
+      float tex=texture2D(tNoise,vec2(x*.0028+uT*.004,world.y*.00067)).b;
+      float band=exp(-pow(abs((x-222.)/24.),2.))+.76*exp(-pow(abs((x-281.)/10.),2.))
+                 +.54*exp(-pow(abs((x-376.)/16.),2.));
+      float f=band*(.47+tex*.9)*smoothstep(-965.,-730.,world.y)*oc;
+      vec3 raw=texture2D(tScene,uvs).rgb;
+      float hot=smoothstep(.19,.95,max(raw.r,max(raw.g,raw.b)));
+      c*=mix(vec3(1.),mix(vec3(.78,.91,.81),vec3(1.62,1.41,1.26),hot),depth);
+      c+=depth*(vec3(.036,.246,.46)*f+raw*vec3(.28,.18,.2)*hot);
+      vec2 lamp=world-base-(vec2(340.,-961.)-base)*(250./292.);
+      float halo=exp(-length(lamp)*.072);
+      float flare=exp(-abs(lamp.x)*.072-abs(lamp.y)*1.02);
+      c+=vec3(1.25,.58,.11)*(halo*.74+flare*.41)*oc;
+      c+=vec3(1.58,.94,.28)*exp(-dot(lamp,lamp)*.17);
+      c+=vec3(.27,.026,.19)*exp(-abs(world.y+990.)*.022)*oc;
+    }
     if(newWater && effects.w>.5){
       float exposure=texture2D(meter,vec2(.5)).r*2.;
       c=filmic(c*exposure);
@@ -150,7 +173,7 @@ uniform float age,fluid;
     gl_FragColor = vec4(c, 1.0);
   }`, { base:{value:new THREE.Vector2()},beacon:{value:new THREE.Vector2()},ring:{value:center},age:{value:10},ink:{value:null},velocity:{value:null},fluid:{value:0},tScene: { value: null }, tBlur: { value: null }, tAtmo: { value: null }, tB1: { value: null }, tB2: { value: null }, tDepth: { value: null }, tNoise: U.tNoise,
   uLow: { value: new THREE.Vector2() }, uSeed: { value: new THREE.Vector2() }, uOn: { value: new THREE.Vector4(1, 1, 1, 1) }, uNear: { value: NEAR }, uFar: { value: FAR }, uPlay: { value: CAMD }, uWob: { value: 1 }, uT: { value: 0 }, uVig: { value: 0.4 } });
-Object.assign(mFinal.uniforms,water.uniforms);
+Object.assign(mFinal.uniforms,water.uniforms,{art:{value:true}});
 function pass(mat, target) { quad.material = mat; renderer.setRenderTarget(target); renderer.render(quadScene, quadCam); }
 function blur(src, tmp, dst, r) { mBlur.uniforms.t.value = src.texture; mBlur.uniforms.d.value.set(r / src.width, 0); pass(mBlur, tmp); mBlur.uniforms.t.value = tmp.texture; mBlur.uniforms.d.value.set(0, r / tmp.height); pass(mBlur, dst); }
 
@@ -158,7 +181,7 @@ function alloc() {
   redraw=true;
   if (RT) for (const k in RT) { if (RT[k].depthTexture) RT[k].depthTexture.dispose(); RT[k].dispose(); }
   const h2 = [Math.max(2, W >> 1), Math.max(2, H >> 1)], h4 = [Math.max(2, W >> 2), Math.max(2, H >> 2)];
-  RT = { mist:mkRT(W,H,0), scene: mkRT(W, H, 2), atmo: mkRT(W, H, 0), a: mkRT(W, H, 0), b: mkRT(W, H, 0), b1a: mkRT(h2[0], h2[1], 0), b1b: mkRT(h2[0], h2[1], 0), b2a: mkRT(h4[0], h4[1], 0), b2b: mkRT(h4[0], h4[1], 0) };
+  RT = { mirror:mkRT(W,H,1),mist:mkRT(W,H,0), scene: mkRT(W, H, 2), atmo: mkRT(W, H, 0), a: mkRT(W, H, 0), b: mkRT(W, H, 0), b1a: mkRT(h2[0], h2[1], 0), b1b: mkRT(h2[0], h2[1], 0), b2a: mkRT(h4[0], h4[1], 0), b2b: mkRT(h4[0], h4[1], 0) };
   U.uRes.value.set(W, H); U.tDepth.value = RT.scene.depthTexture;
   // 水平なカメラ。視線の高さは画面のまん中（上下どちらへも泳ぐので、night-street のように下へ寄せない）。遊ぶ面では 1 単位 = 1 画素
   const hor = HOR = Math.round(H * 0.5), k = NEAR / CAMD;
@@ -232,6 +255,7 @@ function draw() {
   const enabled=!!current&&on('flow'), uf=mFinal.uniforms;
   const j=bells(tSec,sim.p,enabled?current.flow:null,Math.exp(-(tSec-pulseAt)*2));
   if(current)current.tick(tSec,sim.p,j,enabled);
+  uf.art.value=on('art')&&!FX.old&&!FX.prior;
   uf.base.value.set(camera.position.x,camera.position.y);uf.beacon.value.set(j.x,j.y);uf.age.value=tSec-pulseAt;uf.fluid.value=enabled?1:0;
   if(enabled){uf.ink.value=current.flow.dye;uf.velocity.value=current.flow.vel}
   $('depth').textContent=(-sim.p.y*.25).toFixed(1)+' m';
@@ -240,6 +264,7 @@ function draw() {
   const sh = on('shadow'); if (sh !== shadowState) { shadowState = sh; S.lamp.l.castShadow = sh; }
   for (const m of F.snow) m.visible = on('snow');
   renderer.setClearColor(col, 1);
+  swell(renderer,camera,RT.mirror,S.flatSea,on('swell')&&!FX.old&&!FX.prior,W,H);
   // 1. 舞台（＋粒・泡）
   camera.layers.set(0); camera.layers.enable(2); renderer.setRenderTarget(RT.scene); renderer.clear(); renderer.render(scene, camera);
   // 2. もやと光（舞台の奥行きを見て、物の後ろは描かない）
@@ -267,6 +292,7 @@ function wake() { if (AU) try { AU.start(); } catch (_) { } }
 addEventListener('keydown', e => { const act = KEYMAP[e.code]; if (act) e.preventDefault(); if (e.repeat) return;
   if (!started) { if (window.__ready && (e.code === 'Enter' || e.code === 'Space')) start(); return; }
   wake();
+  if(e.code==='KeyV'){FX.on=true;FX.prior=false;FX.old=!FX.old;fxUI();return;}
   if(e.code==='KeyB'){compare();return;}
   if(e.code==='KeyR'){hold();return;}
   if (e.code === 'KeyP') { FX.on = !FX.on; fxUI(); return; }
@@ -329,20 +355,20 @@ function readInput() {
 // ---- UI（ドットにしない） ----
 const WARP = [[300, -48, '浅瀬'], [201, -380, '中層'], [310, -873, '深部']];
 function warp(i) { if(paused)hold(); const q = WARP[i]; sim.p.x = q[0]; sim.p.y = q[1]; sim.p.vx = sim.p.vy = 0; cam.x = q[0]; cam.y = q[1]; camClamp(); A.pony.init = false; zoneWas = Z.zoneAt(q[1]); hud.setZone(zoneWas); }
-function compare(){FX.on=true;FX.old=!FX.old;fxUI()}
+function compare(){FX.on=true;FX.old=false;FX.prior=!FX.prior;fxUI()}
 function hold(){paused=!paused;redraw=true;info();fpsN=0;fpsT=performance.now();$('hold').textContent=paused?'再生':'停止';}
 $('compare').onclick=compare;
 $('hold').onclick=hold;
 function fxUI() {
   redraw=true;
-  $('compare').textContent=FX.old?'旧版 0.1':'水と光 0.2';
-  $('compare').classList.toggle('old',FX.old);
+  $('compare').textContent=FX.old?'0.1.0':FX.prior?'旧 0.2.0':'新 0.2.1';
+  $('compare').classList.toggle('old',FX.old||FX.prior);
  const box = $('fxList'); box.innerHTML = '';
   const stats=document.createElement('div');stats.id='stats';stats.className='shint';box.appendChild(stats);info();
   const row0 = document.createElement('div'); row0.className = 'wrow'; row0.innerHTML = '<span>移動</span>';
   WARP.forEach((q, i) => { const b = document.createElement('button'); b.className = 'wbtn'; b.textContent = q[2]; b.addEventListener('click', () => warp(i)); row0.appendChild(b); }); box.appendChild(row0);
   for (const [k, name] of FXKEYS) { const b = document.createElement('button'); b.className = 'pbtn' + (FX[k] ? ' on' : '') + (k === 'on' ? ' master' : ''); b.textContent = name + '：' + (FX[k] ? 'ON' : 'OFF');
-    if ((k==='fine'&&!FX.scatter)|| (k !== 'on' && (!FX.on || (FX.old&&['scatter','fine','absorb','refract','film'].includes(k))))) b.disabled = true; b.addEventListener('click', () => { FX[k] = !FX[k]; fxUI(); }); box.appendChild(b); }
+    if (((FX.prior||FX.old)&&['swell','art'].includes(k)) || (k==='fine'&&!FX.scatter)|| (k !== 'on' && (!FX.on || (FX.old&&['scatter','fine','absorb','refract','film'].includes(k))))) b.disabled = true; b.addEventListener('click', () => { FX[k] = !FX[k]; fxUI(); }); box.appendChild(b); }
   const row = document.createElement('label'); row.className = 'srow'; row.innerHTML = '<span>主人公の見え方：<b id="seeVal"></b></span><input type="range" min="0" max="4" step="1">';
   const sl = row.querySelector('input'); sl.value = SEE; row.querySelector('b').textContent = SEENAME[SEE]; sl.addEventListener('input', () => { redraw=true;SEE = +sl.value;F.heroU.uSee.value=F.backU.uSee.value=SEE/4; $('seeVal').textContent = SEENAME[SEE]; }); box.appendChild(row);
   const hint = document.createElement('div'); hint.className = 'shint'; hint.textContent = '後ろのもや・縁の光の下限・服の暗部の3つを一緒に動かす'; box.appendChild(hint);

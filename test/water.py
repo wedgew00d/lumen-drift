@@ -21,7 +21,7 @@ with sync_playwright() as pw:
         start=page.evaluate("__game.sim.frame")
         for mode in ("water","legacy"):
             page.evaluate("__game.draw()")
-            assert page.evaluate("__game.FX.old")== (mode=="legacy")
+            assert page.evaluate("__game.FX.prior")== (mode=="legacy")
             assert page.evaluate("__game.sim.frame")==start
             if output:
                 page.screenshot(path=str(output/f"{mode}-{i}.png"))
