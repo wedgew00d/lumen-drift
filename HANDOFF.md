@@ -1,6 +1,6 @@
 # LUMEN DRIFT 制作ノートと引き継ぎ
 
-2026-12-12 更新 · v0.7.0「星鯨の大空洞」 · [v0.6.0「星灯洞」の公開時点](https://github.com/wedgew00d/lumen-drift/tree/b60d3ce412aa2d669824e1bc5e8ec75a357c6f1a) · [プレイ](https://wedgew00d.github.io/lumen-drift/) · [LINE 用](https://wedgew00d.github.io/lumen-drift/?openExternalBrowser=1) · [版別の制作記録](README.md)
+2026-12-12 更新 · v0.8.0「星鯨の航跡」 · [v0.6.0「星灯洞」の公開時点](https://github.com/wedgew00d/lumen-drift/tree/b60d3ce412aa2d669824e1bc5e8ec75a357c6f1a) · [プレイ](https://wedgew00d.github.io/lumen-drift/) · [LINE 用](https://wedgew00d.github.io/lumen-drift/?openExternalBrowser=1) · [版別の制作記録](README.md)
 
 **コードだけで、生きた深海水族館を作る。** 水をかき混ぜると流れが残り、光波を送ると生物が応える。クリア条件は設けていない。泳ぎながら何かを見つけ、立ち止まって観察する体験が中心。
 
@@ -11,6 +11,20 @@
 **試遊で受けた評価**　v0.2.0 で浅瀬は良くなった一方、水面は薄い板に見え、深海は少し地味になった。物理的な減衰を入れても絵の魅力を保ちたい、という要望があった。立体化したクラゲは特に好評。音が大きいという指摘を受け、初回音量を20%に下げて音量と消音の設定を保存した。
 
 **制作上の判断**　深海に青紫の斜光を入れ、近くの灯りは琥珀色に寄せた。暗部を残すと白いクラゲとダイバーの向きが読み取れる。別の作品へ移す際は、主役が背景に溶ける箇所を見つけ、光の当たる縁や反対色を置く位置から決める。色の組み合わせや音量の値はこの作品の調整例。
+
+### 尾びれが過ぎた後の流れ　v0.8.0
+
+| 航跡 OFF | 航跡 ON |
+|---|---|
+| ![群れが基準の経路に沿う](docs/v080/wake-off.jpg) | ![尾びれの右に光の筋が巻き、魚の向きが変わる](docs/v080/wake-on.jpg) |
+
+`5` の直後から数秒、尾びれの後ろを見る。`R → Y` で切り替える。比較画像は同じ時刻、同じ速度場で撮影した。OFF では新たに力を加えず、光の筋、専用の粒子、群れの変位を隠す。元の流速による屈折と汎用粒子は残る。流れ自体の差を調べる際は [wake.py](test/wake.py) で初期状態から測る。
+
+**どこで水を押すか。** 左右の尾びれ後縁のローカル座標 `(181, 2, ±54)` に、頂点シェーダーの `bend` と同じ変形を適用する。`flukeJet` は回遊姿勢を掛け、カメラから遊泳面 z=0 に投影する。上下動の速度は変形の正弦波を微分して求める。カメラの移動で推力が増えるのを避けるため。尾の形や周期を変えたら両方を更新する。3D の尾で2Dの水を動かす近似なので、水深方向の衝突や水から鯨への反力は扱わない。
+
+**残る渦を作る。** [current.js](js/current.js) の渦度補正に左右の力を加え、発散と圧力の計算に渡す。中心を後ろへ押し、両脇に戻り流れを作る。岩のマスクと圧力反復は既存のものを使い、力の注入だけの全画面パスは増やしていない。遊泳、ドラッグ、光波も同じ速度場を書き換える。返事が尾に届く頃だけ推力を増し、放出時の色を記憶させて時間差を残す。
+
+**同じ流れで動きに差を付ける。** 32本の光の筋は、尾びれの後縁から毎秒20回サンプルを採って各48点まで保持し、古い点も流れで動かす。初期案の隣接点の線形補間ではカーブがぼやけたので、履歴を1点ずつ送る方式にした。粒は流されながら寿命で消える。発光群172点と銀色の小魚20匹は、水流による基準位置からのずれと速度を保持し、ばねと減衰で隊列へ戻す。初めは小魚が渦の上を通っていたので、2群の経路と時間を変えた。小魚の向きは遊泳と変位の合成速度に従う。水流を読むだけの一方向の連動で、魚同士の衝突や群行動の計算はない。
 
 ### 星鯨のスケールと光の返事　v0.7.0
 
@@ -66,6 +80,7 @@
 | 流れと粒子 | [current.js](js/current.js) の `spawnCurrent`、`makeFluid` | [bell.js](js/bell.js) と [glass.js](js/glass.js) が流速を参照。手動入力は [main.js](js/main.js) の `point` と `pulse` |
 | 水面、霧、露出 | [surface.js](js/surface.js) の `createSwell`、[water.js](js/water.js) の `render` | [main.js](js/main.js) の `draw` と最終合成。露出は10×6点の対数平均と前回値で追従 |
 | クラゲ、影、縁の光 | [glass.js](js/glass.js) の `pose` と `render`、[biolight.js](js/biolight.js) | [fx.js](js/fx.js) の `updateLights` と [diver.js](js/diver.js)。生物の影は主光源の384×384深度マップ1枚 |
+| 航跡と群れ | [wake.js](js/wake.js) の `createWake` と `schoolAt`、[whale.js](js/whale.js) の `flukeJet` | [current.js](js/current.js) の `jet` と [vault.js](js/vault.js) の小魚。描画順は [main.js](js/main.js) の `draw` |
 | 星鯨と大空洞 | [whale.js](js/whale.js) の `bend`、`pose`、`contact` と [vault.js](js/vault.js) | [main.js](js/main.js) の `visitBasin`、観察の画角、`call` と [audio.js](js/audio.js) の `whale` |
 | マンタ、扇サンゴ、応答音 | [rift.js](js/rift.js) の `riftContact`、[grotto.js](js/grotto.js) の `fan` と `response` | [main.js](js/main.js) の `pulse` で到達時刻を決め、`tick` で [audio.js](js/audio.js) に発音を渡す |
 | 画面比率、入力、計測 | [index.html](index.html)、[CSS](css/style.css)、[main.js](js/main.js) の `layout`、`lens`、`measureRate` | [hud.js](js/hud.js) と DOM 表示。ズーム変更時は描画とポインタからワールド座標への変換を一緒に確認 |
@@ -84,9 +99,10 @@
 
 **負荷の原因を切り分ける。** `main.js` は60 Hzの `tick` で遊泳とイベントを進め、`update` で画角・姿勢・ライトを合わせ、`draw` で流体と描画を更新する。まず `G` で流体、次に「演出・音」で散乱の品質や影を個別に比較する。切り替える度に元の状態へ戻す。
 
-| v0.7.0 の処理 | 変更前に知っておくこと |
+| v0.8.0 の処理 | 変更前に知っておくこと |
 |---|---|
 | 流体 | 局所の速度・圧力240×144、色素480×288、圧力反復10回。GPU 粒子は144×144の状態を交互に更新する。20,736は全域の枠数 |
+| 星鯨の航跡 | 48×72 の RGBA32F を2枚、計108 KiB。0〜31行が光の筋、32〜67行が粒子1,728個、68〜71行が群れ192体。専用の更新は有効な海域で時刻が進んだときだけ。GPU の読み戻しはテスト時のみ |
 | クラゲ | 口腕8本＋触手48本、各77点。速度場とばねで動く。流体を切っても周期運動は残る。立体クラゲの専用バッファは舞台の縦横最大2倍 |
 | 光源 | `fx.js` の `NL` は16。舞台の12灯を入れた後、最大4灯を `biolight.js` の `append` で足す。舞台に光を増やすと後ろの生物光が配列に入らない。ダイバーと岩の両方を見る |
 | 水中散乱 | 高品質28ステップ、軽量12ステップ。ポインタの種類で初期値が変わる。スクリーン空間の遮蔽なので、画面外へ出た物体の影には限界がある |
@@ -105,8 +121,10 @@ python test/comparisons.py
 python test/cave.py
 python test/flow.py
 python test/whale.py index.html captures
+python test/wake.py captures
 ```
 
+- [wake.py](test/wake.py) は静水から1.8秒間、実際の尾びれで力を加える。カメラだけの移動で力が変わらないこと、上下の流速、入力を止めた直後の残流、静水に戻して2.5秒後の隊列復帰を確認する。20 Hz と60 Hz はテストで与える更新間隔。Chromium のソフトウェア描画で、小魚の変位成分の最大値はそれぞれ約20.2、14.8単位、静水に戻した後はともに0.1単位未満。見た目や速度場は刻み幅で変わる。端末の実測 FPS は未確認。Y の往復と浮動小数点の描画が使えない場合の起動も検査する。
 - [whale.py](test/whale.py) はPCとタッチの4画面サイズで観察、応答音の発火回数、移動時のライト復元を検査する。PCでは星灯洞からの遊泳、照明の切替、同時刻の星鯨の表示切替も確認する。第2引数を付けると比較画像を保存する。
 - [flow.py](test/flow.py) はワールド上の同じ12×12点で流速2成分と色素を読み戻す。斜めに窓をずらして往復し、離れた水域への移動で消えることも検査。Chromium のソフトウェア描画で、注入直後と移動後の次の更新における全域計算との差は、テストの8ビット変換で最大1。長時間の同一性や処理速度は未検証。
 - [comparisons.py](test/comparisons.py) は960×540の比較画像を `comparisons/` に書き出す。各組で ON と OFF が異なること、ON に戻すと同じ画像になることを同一セッション内で検査する。掲載画像は Chromium のソフトウェア描画。機種をまたぐ画像の完全一致や実機速度は判定しない。
@@ -114,7 +132,7 @@ python test/whale.py index.html captures
 - 変更箇所に応じて [水と旧描画](test/water.py)、[マンタ](test/rift.py)、[膜と操作](test/glass.py)、[生物照明](test/bio.py)、[音量保存](test/audio.py)、[FPS 表示](test/perf.py) を使う。
 - `index.html?manual` では自動進行が止まる。開発者コンソールで `__game.warp(2)` はキーの `3` に相当する。続けて `__game.fast(60)` は60回のシミュレーションと姿勢更新の後に1回描画する。流体や触手の時間経過を見るときは `__game.step(1)` を繰り返す。停止中の見比べは `__game.draw()` だけを呼ぶ。
 
-**次の検証候補**　Pixel 9a で同じ出力解像度と向きを保ち、通常版と全域版で `4` から右へ加速し、星鯨に光波を送る。静止時・窓の移動時・応答時の P95 を分けて記録する。次の表現実験は尾びれの打ち下ろしで水流を起こし、群れの向きと航跡に伝えること。現状の群れの反応は時刻駆動。
+**次の検証候補**　Pixel 9a で出力解像度と向きを固定し、`5` からの10秒間を `Y` の有無で比べる。残流を混ぜないようページを読み直して比較し、光波のタイミングと P95 を記録する。次の表現候補は、尾の通過で岩棚の砂や発光ポリプが揺れ、光の届かない場所でも流れの進行が分かる演出。
 
 **次の版を渡すとき**　`main` の最新状態を確認し、版ごとの変更理由と見送った方法は [README](README.md) に残す。この文書は再利用できる判断や制約が変わったときに更新する。動作確認した区切りでコミットし、Pages の表示版とリソースを確認する。HTML の版表記、`?v=`、`js/main.js` の版番号をそろえる。戻すときは `git log --first-parent main` で該当の公開コミットを特定する。資料だけのコミットもあるので、履歴の先頭がゲームの変更とは限らない。
 
@@ -127,5 +145,6 @@ python test/whale.py index.html captures
 | マンタと光波の往復 | [v0.3.0](https://github.com/wedgew00d/lumen-drift/commit/acab6ed1ebe1b857cddc0065f53e86d01a2c28c7) |
 | 立体クラゲ、透過・屈折、動的照明 | [v0.4.0](https://github.com/wedgew00d/lumen-drift/commit/aa00865ac50ec04170a247e1252fe440a2018473) → [v0.4.1](https://github.com/wedgew00d/lumen-drift/commit/f13ec5cae1c06d86dcefe5ec7b9eddfd8b1d0f78) → [v0.5.0](https://github.com/wedgew00d/lumen-drift/commit/d27ced1f2704cffb323d50a2023c268e1be6cc62) |
 | 地形と星灯洞 | [v0.6.0 の実装](https://github.com/wedgew00d/lumen-drift/commit/5b0a8c416d34004a385b26d31eab99b0f6421f85) |
+| 星鯨の大空洞、流体の局所計算 | [v0.7.0 の実装](https://github.com/wedgew00d/lumen-drift/commit/f470e1b48e4734e5db81bb6ec92375efb1c2ed2f) |
 
 `B` と `V` は現在のゲーム内で旧描画の設定を比較する機能。過去の地形や挙動まで再現するには対象コミットを別の作業ディレクトリで開く。

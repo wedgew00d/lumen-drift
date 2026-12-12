@@ -25,7 +25,34 @@ function makeFluid(P){ // P: velDiss, dyeDiss, iter, gradK, curl, disp
     // 中心から外へ押す入力（輪になって広がる）
     radial:mat("uniform sampler2D uT; uniform vec2 pt; uniform float amp,sig; void main(){ vec2 p=(vUv-pt)*vec2("+X*scaleX/(Y*scaleY)+",1.); float r=length(p); vec2 v=p/(r+1e-5)*amp*(r/sig)*exp(-r*r/(sig*sig)); gl_FragColor=(1.-rock(vUv))*vec4(texture2D(uT,vUv).xy+v,0.,1.); }",{uT:{value:null},pt:{value:new THREE.Vector2()},amp:{value:1},sig:{value:.03}}),
     curl:mat("uniform sampler2D uV; void main(){ float L=texture2D(uV,vUv-vec2(texel.x,0.)).y, R=texture2D(uV,vUv+vec2(texel.x,0.)).y, B=texture2D(uV,vUv-vec2(0.,texel.y)).x, U=texture2D(uV,vUv+vec2(0.,texel.y)).x; gl_FragColor=vec4(.5*(R-L-U+B),0.,0.,1.); }",{uV:{value:null}}),
-    vort:mat("uniform sampler2D uV,T; uniform float dt,curl; void main(){ "+N4+" float c=texture2D(T,vUv).x; vec2 f=.5*vec2(abs(U)-abs(B),abs(R)-abs(L)); f/=length(f)+1e-4; f*=curl*c; f.y*=-1.; vec2 v=texture2D(uV,vUv).xy+f*dt; gl_FragColor=vec4(clamp(v,-1000.,1000.),0.,1.); }",{uV:{value:null},T:{value:null},dt:{value:.016},curl:{value:P.curl}}),
+    // Add both strokes before divergence/pressure, in the existing vorticity
+    // pass. Each Gaussian has a fast centre and a slower return at its sides.
+    vort:mat(`
+      uniform sampler2D uV,T;
+      uniform float dt,curl;
+      uniform bool beating;
+      uniform vec4 port,starboard;
+      vec2 jet(vec2 world,vec4 fin){
+        vec2 a=fin.zw/max(length(fin.zw),.0001);
+        vec2 b=vec2(-a.y,a.x),p=world-fin.xy;
+        float x=(dot(p,a)-6.)/13.,y=dot(p,b)/10.;
+        float lobe=exp(-x*x-y*y);
+        return lobe*((1.-2.*y*y)*fin.zw+1.54*x*y*b*length(fin.zw));
+      }
+      void main(){
+        ${N4}
+        float c=texture2D(T,vUv).x;
+        vec2 f=.5*vec2(abs(U)-abs(B),abs(R)-abs(L));
+        f/=length(f)+1e-4; f*=curl*c; f.y*=-1.;
+        if(beating){
+          vec2 world=(flowRect.xy+vUv*flowRect.zw-vec2(0.,1.))*vec2(${X}.0,${Y}.0);
+          vec2 force=jet(world,port)+jet(world,starboard);
+          f+=force*(1.-rock(vUv));
+        }
+        vec2 v=texture2D(uV,vUv).xy+f*dt;
+        gl_FragColor=vec4(clamp(v,-1000.,1000.),0.,1.);
+      }`,{uV:{value:null},T:{value:null},dt:{value:.016},curl:{value:P.curl},
+        beating:{value:false},port:{value:new THREE.Vector4()},starboard:{value:new THREE.Vector4()}}),
     div:mat("uniform sampler2D uV; void main(){ vec2 c=texture2D(uV,vUv).xy; float L=texture2D(uV,vUv-vec2(texel.x,0.)).x, R=texture2D(uV,vUv+vec2(texel.x,0.)).x, B=texture2D(uV,vUv-vec2(0.,texel.y)).y, U=texture2D(uV,vUv+vec2(0.,texel.y)).y; if(vUv.x-texel.x<0.) L=-c.x; if(vUv.x+texel.x>1.) R=-c.x; if(vUv.y-texel.y<0.) B=-c.y; if(vUv.y+texel.y>1.) U=-c.y; if(rock(vUv-vec2(texel.x,0.))>.5)L=-c.x;if(rock(vUv+vec2(texel.x,0.))>.5)R=-c.x;if(rock(vUv-vec2(0.,texel.y))>.5)B=-c.y;if(rock(vUv+vec2(0.,texel.y))>.5)U=-c.y; gl_FragColor=vec4(.5*(R-L+U-B),0.,0.,1.); }",{uV:{value:null}}),
     clr:mat("uniform sampler2D uT; uniform float val; void main(){ gl_FragColor=val*texture2D(uT,vUv); }",{uT:{value:null},val:{value:.8}}),
     prs:mat("uniform sampler2D T,uD; void main(){ "+N4+" gl_FragColor=vec4((L+R+B+U-texture2D(uD,vUv).x)*.25,0.,0.,1.); }",{T:{value:null},uD:{value:null}}),
@@ -69,8 +96,11 @@ function makeFluid(P){ // P: velDiss, dyeDiss, iter, gradK, curl, disp
       if(d){ u.uT.value=dye.read.texture; u.col.value.set(d,0,0); u.rad.value=(rad||.0022)*.5; run(m.splat,dye.write); dye.swap(); }
     },
     radial(x,y,amp,sig){ const u=m.radial.uniforms; u.pt.value.set(x,y); u.amp.value=amp; u.sig.value=sig; u.uT.value=vel.read.texture; run(m.radial,vel.write); vel.swap(); },
-    step(dt){
+    step(dt,jets){
       if(P.curl>0){
+        const u=m.vort.uniforms;
+        u.beating.value=!!jets;
+        if(jets){u.port.value.copy(jets.a);u.starboard.value.copy(jets.b);}
         m.curl.uniforms.uV.value=vel.read.texture; run(m.curl,clT);
         m.vort.uniforms.uV.value=vel.read.texture; m.vort.uniforms.T.value=clT.texture; m.vort.uniforms.dt.value=dt; run(m.vort,vel.write); vel.swap();
       }
@@ -125,7 +155,7 @@ function inject(x,y,vx,vy,d,r){
  if(u<-.06||v<-.08||u>1.06||v>1.08)return;
  flow.splat(u,v,vx,vy,d,r/(scaleY*scaleY));
 }
-return {flow,stir(...args){ink=args},pulse(x,y){plume=[x,y]},tick(t,p,j,enabled){
+return {flow,mask,stir(...args){ink=args},pulse(x,y){plume=[x,y]},tick(t,p,j,enabled,jets){
  pts.visible=enabled;
  let dt=last<0?.03:Math.min(.05,t-last);last=t;if(!enabled||dt<=0)return;
  const k=dt*60,ang=t*3,fx=p.x-12*p.face,fy=p.y-5;
@@ -140,7 +170,7 @@ return {flow,stir(...args){ink=args},pulse(x,y){plume=[x,y]},tick(t,p,j,enabled)
      inject(g.x+side*19,g.y-20,side*6*k*g.jet,-13*k*g.jet,.018*k*g.jet,.00022);
    }
  }
- flow.step(dt);
+ flow.step(dt,jets);
  U.origin.value.set(j.x/X,1+j.y/Y);U.source.value.set(fx/X,1+fy/Y);U.pos.value=a.texture;U.vel.value=flow.vel;U.dye.value=flow.dye;U.time.value=t;U.dt.value=dt;
  FQ.quad.material=step;renderer.setRenderTarget(b);renderer.render(FQ.sc,FQ.cam);[a,b]=[b,a];U.pos.value=a.texture;renderer.setRenderTarget(null)
 }};

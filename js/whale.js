@@ -1,11 +1,11 @@
 // 星鯨 — a lofted body with separate, swept hydrofoils. Local -X is forward.
-function createWhale(T,S,Z){
+function createWhale(T,S,Z,wake){
   const root=new T.Group(),pod=new T.Group();
   S.scene.add(root); root.add(pod);
   const rand=Z.mulberry(7162),PI=Math.PI,tau=2*PI;
   const slot=value=>({value}),u={clock:slot(0),age:slot(-10),noise:S.SU.tNoise,
     light:slot(new T.Vector3()),height:slot(240),song:slot(0)};
-  buildVault(T,root,u,Z);
+  buildVault(T,root,u,Z,wake);
   const clamp=x=>Math.max(0,Math.min(1,x));
   // Cross sections: x, axis height, vertical radius, half beam.
   const ribs=[[-154,0,0,0],[-153,.7,5,6],[-148,1,11,15],[-135,1,17,23],
@@ -226,11 +226,30 @@ function createWhale(T,S,Z){
   const cold=S.spurLight.l,warm=S.fanLight.l;
   const spur=cold.position.clone(),fan=warm.position.clone();
   const glint=new T.Vector3();
+  // Project a point on each fluke onto the same plane that the diver stirs.
+  // Differentiate the flex, not screen position: moving the camera cannot
+  // impart momentum. The two samples are on the trailing edge of the loft.
+  const jets={a:new T.Vector4(),b:new T.Vector4(),gold:0,weight:0};
+  const fluke=new T.Vector3(),aft=new T.Vector3();
+  function flukeJet(out,side,t,cam){
+    const x=181,z=side*54,phase=t*1.29;
+    const f=clamp((x+30)/214),s=f*f*(3-2*f);
+    const lift=phase*.55-.012*x,beat=phase-.023*x;
+    fluke.set(x,2+3.4*Math.sin(lift)+s*(34*Math.sin(beat)+.27*z),
+      z+s*9*Math.sin(phase*.53-.022*x)).applyMatrix4(pod.matrixWorld);
+    const k=cam.z/(cam.z-fluke.z);
+    const stroke=(3.4*.55*Math.cos(lift)+s*34*Math.cos(beat))/36;
+    const gain=clamp((k-.32)/.47)*(.16+.84*Math.abs(stroke))*(1+.65*jets.gold);
+    // Force is expressed in velocity cells/s². A little rearward thrust
+    // separates the counter-rotating vortices on successive half strokes.
+    out.set(cam.x+(fluke.x-cam.x)*k,cam.y+(fluke.y-cam.y)*k,
+      gain*75*aft.x,gain*(100*stroke+26*aft.y));
+  }
   function update(t,echo,h,width,enabled,lighting){
     const cam=S.SU.uCam.value;
     cold.position.copy(spur);warm.position.copy(fan);
     root.visible=cam.x+width*.5>1110 && cam.y< -365;
-    if(!root.visible)return;
+    if(!root.visible)return null;
     eyeAt(t);
     u.clock.value=t;u.height.value=h;u.age.value=echo?t-echo.at:-20;
     u.song.value=enabled&&echo?Math.exp(-(((u.age.value-.59)*2.0)**2)):0;
@@ -247,6 +266,13 @@ function createWhale(T,S,Z){
       warm.position.set(glint.x,glint.y,-24);
       warm.intensity=enabled&&lighting?3.1*u.song.value*(.36+.64*near)*clamp((cam.x-1340)/62):0;
     }
+    if(!enabled || cam.x+width*.5<1230)return null;
+    jets.gold=Math.exp(-(((u.age.value-1.28)*3.1)**2));
+    aft.set(1,0,0).transformDirection(pod.matrixWorld);
+    flukeJet(jets.a,-1,t,cam);
+    flukeJet(jets.b,1,t,cam);
+    jets.weight=clamp((Math.hypot(jets.a.z,jets.a.w)+Math.hypot(jets.b.z,jets.b.w))/148);
+    return jets;
   }
-  return {update,contact,pod,eye};
+  return {update,contact,pod,eye,jets,get song(){return u.song.value;}};
 }

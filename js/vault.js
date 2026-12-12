@@ -1,6 +1,6 @@
 // Three depths. A high shaft behind the orbit, stepped basalt at the
 // sides and small drifting animals silhouetted in front of the whale.
-function buildVault(T,root,u,Z){
+function buildVault(T,root,u,Z,wake){
   const rand=Z.mulberry(70834),tau=2*Math.PI;
   const vs=`
     varying vec3 p;
@@ -95,12 +95,13 @@ function buildVault(T,root,u,Z){
       c+=vec3(.31,.078,.036)*(1.+song)*f*exp(-length(p-light)*.007);
       gl_FragColor=vec4(c,1.);
     }`);
-  // The school moves as one ribbon. Separate phases and depths preserve
-  // parallax, with a brief kick along the body in response to its call.
+  // Share the GPU displacement with the fish. No float target is needed
+  // on devices with the procedural fallback.
+  u.live=wake?wake.uniforms.live:{value:false};
+  u.history=wake?wake.uniforms.history:{value:null};
   for(let i=0;i<172;i++){
-    const t=rand()*tau,d=rand()**2;
-    seeds.push(1540+223*Math.cos(t)+23*d,-883+27*Math.sin(t*2.1)+d*(rand()-.5)*42,-90+80*Math.sin(t));
-    bulbs.push(-1,rand(),t);
+    seeds.push(1540,-883,-90);
+    bulbs.push(-1-i,rand(),rand()*tau);
   }
   const points=new T.BufferGeometry();
   points.setAttribute('position',new T.Float32BufferAttribute(seeds,3));
@@ -108,6 +109,9 @@ function buildVault(T,root,u,Z){
   const polyps=new T.Points(points,new T.ShaderMaterial({uniforms:u,
     transparent:true,depthWrite:false,blending:T.AdditiveBlending,
     vertexShader:`
+      ${vaultSchoolGLSL}
+      uniform bool live;
+      uniform sampler2D history;
       attribute vec3 params;
       uniform float clock,height,song;
       varying vec3 v;
@@ -117,12 +121,13 @@ function buildVault(T,root,u,Z){
         float tw=.5+.5*sin(phase*1.67+b*2.);
         float r;
         if(params.x<0.){
-          float t=a+clock*.23;
-          p.x+=223.*(cos(t)-cos(a));
-          p.z+=80.*(sin(t)-sin(a));
-          p.y+=6.*sin(t*3.+b)+3.*sin(clock*2.+b*8.)+song*(11.+b*17.);
-          r=5.+b*6.;
-          v=vec3(.57+tw+song,1.,b);
+          float id=-params.x-1.;
+          p=schoolAt(id,clock,song);
+          vec4 offset=live?texture2D(history,swimmerUV(id)):vec4(0.);
+          p.xy+=offset.xy;
+          float speed=min(1.,length(offset.zw)*.022);
+          r=5.+b*6.+speed*2.;
+          v=vec3(.57+tw+song+speed,1.,b);
         }else{
           p.y+=params.x*b;p.x+=b*(sin(phase+b*1.3)*4.+params.x*cos(a)*.27);
           r=b>.99?11.:4.;
@@ -143,4 +148,44 @@ function buildVault(T,root,u,Z){
       }`
   }));
   root.add(polyps);
+
+  // Two shoals of small silver fish. Use the sum of swimming and water
+  // velocities as heading. A curved tail and a dark belly frame the flash.
+  const bodies=[],faces=[];
+  for(let i=172;i<192;i++){
+    const first=bodies.length/3;
+    for(const [x,y] of [[4.6,0],[1.3,1.34],[.1,0],[-3.4,.15],[.6,-1.12],
+        [-5.4,1.65],[-4.82,0],[-5.6,-1.45]])bodies.push(x,y,i);
+    for(const j of [0,1,2,2,1,3,0,2,4,2,3,4,3,5,6,3,6,7])faces.push(first+j);
+  }
+  const shoal=new T.BufferGeometry();
+  shoal.setAttribute('position',new T.Float32BufferAttribute(bodies,3));
+  shoal.setIndex(faces);
+  const fish=mesh(shoal,`
+    varying vec3 color;
+    void main(){gl_FragColor=vec4(color,1.);}
+  `,`
+    ${vaultSchoolGLSL}
+    uniform bool live;
+    uniform sampler2D history;
+    uniform float clock,song;
+    varying vec3 color;
+    void main(){
+      float i=position.z,a=pick(i)*6.283;
+      vec4 state=live?texture2D(history,swimmerUV(i)):vec4(0.);
+      vec3 p=schoolAt(i,clock,song);
+      vec2 motion=(schoolAt(i,clock+.04,song).xy-p.xy)*25.+state.zw;
+      float speed=min(1.,length(state.zw)*.024);
+      vec2 f=normalize(motion+vec2(.01,0.));
+      float flap=sin(10.*clock+a);
+      vec2 local=position.xy;
+      local.y+=smoothstep(2.,6.,-local.x)*flap*(.85+speed*.67);
+      p.xy+=state.xy+mat2(f,vec2(-f.y,f.x)*(f.x<0.?-1.:1.))*local*(.78+.42*pick(i+10.));
+      float back=smoothstep(-.5,1.2,position.y);
+      float flash=pow(max(.0,sin(clock*2.+a*.63)),5.);
+      color=mix(vec3(.017,.046,.17),vec3(.32,.92,1.52),back);
+      color+=vec3(1.52,.74,.19)*(.22+back*.85)*(flash+.91*speed+.66*song);
+      gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
+    }`);
+  fish.frustumCulled=false;
 }

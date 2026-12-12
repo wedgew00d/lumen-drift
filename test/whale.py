@@ -42,6 +42,14 @@ with sync_playwright() as pw:
         assert p.evaluate('__game.song.sounded && calls===1')
         assert p.evaluate('__game.S.spurLight.l.position.x>1200 && __game.S.fanLight.l.intensity>.1')
         save('reply')
+        if touch:
+            tap('#fxBtn')
+            control=p.locator('.pbtn',has_text='尾びれの水流と航跡')
+            for state in (False,True):
+                control.tap()
+                p.evaluate('__game.draw()')
+                assert p.evaluate('__game.wake.uniforms.live.value')==state
+            tap('#fxBtn')
         if not touch:
             p.keyboard.press('r')
             p.keyboard.press('h')
