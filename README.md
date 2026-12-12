@@ -2,6 +2,8 @@
 
 [Pages 公開版](https://wedgew00d.github.io/lumen-drift/)　／　[LINE 用](https://wedgew00d.github.io/lumen-drift/?openExternalBrowser=1)
 
+**[制作ノートと引き継ぎ](HANDOFF.md)**　水面・クラゲ・照明・地形の比較画像、採用と見送りの理由、変更箇所、テスト、次の検証候補をまとめています。
+
 ゲームクリア条件のない環境表現デモ。index.html をブラウザで開く。外部通信は不要。WebGL2 と EXT_color_buffer_float のあるPCのChrome / Edge推奨。未対応環境では流体が無効になる。
 
 初期位置は星灯洞。**C で観察 → Q で光波**。スマホでは「観察」→「光波」。金色の扇サンゴの枝先と、その下の砂に映る光を見比べる。音は最初の操作から。音量は「演出・音」で調整できる。
