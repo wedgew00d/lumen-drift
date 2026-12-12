@@ -72,7 +72,7 @@ body.touch #logOpen span{display:none}
 .bookActions{gap:8px;flex-wrap:wrap}
 #journal .bookActions button{flex:1;min-width:92px;min-height:42px;font-size:13px}
 #journal #revisit{background:#9deedd;color:#03222c;font-weight:600}
-#rail{display:grid;gap:8px;grid-template-columns:repeat(9,minmax(0,1fr))}
+#rail{display:grid;gap:8px;grid-template-columns:repeat(10,minmax(0,1fr))}
 .map #rail{grid-template-columns:repeat(7,minmax(0,1fr))}
 #journal .entry{position:relative;display:flex;flex-direction:column;justify-content:center;align-items:center;
   overflow:hidden;gap:4px;padding:7px 0;background:#0c273564;color:#85a1b2;border:1px solid #71bec82a;
@@ -148,7 +148,7 @@ body.touch #logOpen span{display:none}
   #latin{display:none}
   #recordNote{font-size:13px;margin-top:7px;line-height:1.6}
   #recordMeta{margin-top:5px;padding:0;border:0}
-  #rail{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+  #rail{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
   .map #rail{grid-template-columns:repeat(4,minmax(0,1fr))}
   #journal .entry{font-size:10px;letter-spacing:0;padding:4px 0;min-height:38px}
   #journal .entry canvas{height:clamp(26px,5vh,54px)}

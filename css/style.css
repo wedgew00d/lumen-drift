@@ -178,3 +178,10 @@ body.touch #frame:not(.band) #perf[aria-expanded=true]~#read{top:max(24%,calc(5%
 @media(max-width:360px){
   body.touch #frame nav button{padding:7px 5px;letter-spacing:0}
 }
+
+#school{color:#a9f9ec;border-color:#6ffff784}
+#school[aria-pressed=true]{background:#96ecdf;color:#082437}
+@media(max-width:370px){
+  body.touch #frame.band nav{gap:3px}
+  body.touch #frame.band nav button{padding:8px 4px;font-size:10px;letter-spacing:0}
+}

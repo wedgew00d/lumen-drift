@@ -26,6 +26,18 @@ function event(e) { if (!c) return;
     blip(369,294,1.13,.012,.065);
     blip(588,392,.92,.007,.21);
   }
+  else if (e.t === 'weave') {
+    // A single pitch opens into a fifth. The return folds it back together.
+    for(const [end,gain] of [[440,.023],[659.25,.018]]){
+      const t=c.currentTime,o=c.createOscillator(),g=c.createGain();
+      o.frequency.setValueAtTime(e.closing?end:523.25,t);
+      o.frequency.exponentialRampToValueAtTime(e.closing?523.25:end,t+.69);
+      g.gain.setValueAtTime(0,t);
+      g.gain.linearRampToValueAtTime(gain,t+.19);
+      g.gain.exponentialRampToValueAtTime(.0001,t+1.63);
+      o.connect(g);g.connect(master);o.start(t);o.stop(t+1.65);
+    }
+  }
   else if (e.t === 'prism') {
     // A short attack and inharmonic partial give the crystals a glassy decay.
     for(const [ratio,gain] of [[1,.018],[2.014,.005],[3.97,.0025]])

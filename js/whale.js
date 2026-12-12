@@ -3,7 +3,7 @@ function createWhale(T,S,Z,wake){
   const root=new T.Group(),pod=new T.Group();
   S.scene.add(root); root.add(pod);
   const rand=Z.mulberry(7162),PI=Math.PI,tau=2*PI;
-  const slot=value=>({value}),u={clock:slot(0),age:slot(-10),noise:S.SU.tNoise,
+  const slot=value=>({value}),u={clock:slot(0),age:slot(-10),dim:slot(0),noise:S.SU.tNoise,
     light:slot(new T.Vector3()),height:slot(240),song:slot(0)};
   buildVault(T,root,u,Z,wake,S.garden);
   const clamp=x=>Math.max(0,Math.min(1,x));
@@ -276,5 +276,16 @@ function createWhale(T,S,Z,wake){
     jets.weight=clamp((Math.hypot(jets.a.z,jets.a.w)+Math.hypot(jets.b.z,jets.b.w))/148);
     return jets;
   }
-  return {update,contact,pod,eye,jets,get song(){return u.song.value;}};
+  // Collision proxies follow the same path and bend phase as the whale.
+  const hull=ribs.slice(2,-2).map(([x,y,r])=>Object.assign(new T.Vector3(),{r:r+3}));
+  function clearance(t){
+    pose(t);
+    for(let i=0;i<hull.length;i++){
+      const [x,y]=ribs[i+2],k=clamp((x+30)/214),w=k*k*(3-2*k),a=t*1.29;
+      hull[i].set(x,y+3.4*Math.sin(a*.55-.012*x)+w*34*Math.sin(a-.023*x),
+        w*9*Math.sin(a*.53-.022*x)).applyMatrix4(pod.matrixWorld);
+    }
+    return hull;
+  }
+  return {update,contact,pod,eye,jets,clearance,dim:u.dim,get song(){return u.song.value;}};
 }

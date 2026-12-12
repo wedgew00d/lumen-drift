@@ -26,7 +26,60 @@ function specimen(c,id,x,y,size,t,mini=false){
     if(!mini)glow(x,y,r*4,f+'66');dot(x,y,r,f);
   }
   function fin(path,...colors){shape(path,grad(-5,-16,23,64,...colors),'#80effca8',1.1);}
-  if(id==='nautilus'){
+  if(id==='weaver'){
+    // A broadside view of one fish, with the two banks of the shoal behind.
+    function herring(x,y,k,a,phase,tint){
+      const beat=Math.sin(t*5.1+phase);
+      c.save();c.translate(x,y);c.rotate(a);c.scale(k,k);
+      c.save();c.translate(113,1);c.rotate(beat*.18);
+      shape('M-26 -5 Q11 -5 69 -48 Q60 -11 33 0 Q63 16 68 50 Q4 8 -26 6Z',
+        grad(0,-48,0,50,'#9ffffe','#3487b9','#284682','#9affef'),tint,2);
+      if(!mini&&k>.5){
+        for(let i=0;i<6;i++)for(const s of [-1,1])
+          shape('M1 0 Q30 '+(s*(i*2+3))+' '+(61-i*3)+' '+s*(41-i*5),null,'#96faff60',1.7);
+      }
+      c.restore();
+      fin('M-48 -34 Q-8 -58 18 -81 Q10 -49 61 -28 L-39 -24Z','#43effba8','#124f93','#7effe9');
+      fin('M-13 29 Q23 44 45 58 L42 25Z','#459dc9','#316ca4','#a2fffb');
+      const body=shape('M-167 0 Q-157 -19 -106 -37 C-24 -69 43 -12 121 -5 L121 7 C34 12 -65 86 -167 0Z',
+        grad(-41,-50,-41,45,'#84ebff','#204c87','#0e2760','#26a5b9','#e1fff0','#348fbb'),tint,1.6);
+      c.save();c.clip(body);
+      if(!mini&&k>.5){
+        for(let j=0;j<6;j++)for(let i=0;i<17;i++){
+          const x=-93+i*12+(j%2)*6,y=-38+j*10;
+          c.beginPath();c.arc(x,y,7,-1.02,1.02);
+          c.lineWidth=1.25;c.strokeStyle=i%3?'#91ccff43':'#78fff178';c.stroke();
+        }
+        shape('M-158 8 Q-51 -21 114 -3',null,'#12093888',13);
+      }
+      shape('M-159 3 Q-89 -21 117 0 Q-59 -9 -157 8Z',tint,tint,3);
+      for(let i=0;i<14;i++){
+        const q=i/14,f=.5+.5*Math.sin(q*8-t*3+phase);
+        const r=(mini?4:1.8)+2.2*f*f;
+        pearl(-81+q*178,6+16*(1-q)*(1-q),r,tint);
+      }
+      shape('M-110 -36 Q-68 -18 -99 33 Q-80 -13 -110 -36','#a1fff8','#5ccace',1);
+      shape('M-167 1 L-143 5',null,'#092445',3);
+      c.restore();
+      dot(-129,-10,14,'#102d53');dot(-129,-10,11,'#ffdc85');
+      dot(-131,-10,8.6,'#031123');dot(-135,-14,3.4,'#efffff');
+      fin('M-76 6 Q-54 3 -4 20 Q-42 27 -76 6Z','#8dfefb','#1f6596ba','#61ddff');
+      if(!mini&&k>.5)glow(-48,4,76,tint+'42');
+      c.restore();
+    }
+    if(!mini){
+      for(const s of [-1,1]){
+        for(let j=0;j<9;j++){
+          const u=(j+.2*wave)/8,phase=u*5+s+t*.91;
+          const x=u*410-201,y=s*(88+38*Math.sin(Math.PI*u))+17*Math.cos(phase);
+          c.globalAlpha=.41+.5*rand();
+          herring(x,y,.086+.11*rand(),s*(u-.5)*1.19+.18*Math.cos(phase),j,s<0?'#ffdd8c':'#ff9fca');
+        }
+      }
+      c.globalAlpha=1;
+    }
+    herring(-8,6*wave,mini?1.24:1.05,-.09+.08*wave,0,'#89fff1');
+  }else if(id==='nautilus'){
     c.translate(66,7+wave*4);c.rotate(.046*wave);
     const at=(a,f=0)=>{
       const r=125*Math.exp(-.2*a)*(1+.598*f);

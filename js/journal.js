@@ -1,6 +1,6 @@
 // The notebook lives outside the game frame. It never feeds pointer input
 // back into swimming and only animates the current, discovered specimen.
-function createJournal(Z,sim,stations,freeze,travel){
+function createJournal(Z,sim,stations,freeze,travel,viewingSchool){
   const $=id=>document.getElementById(id);
   const book=$('journal'),open=$('logOpen'),rail=$('rail'),canvas=$('bookArt');
   const {places,kinds,key,region}=DiveLog;
@@ -23,7 +23,7 @@ function createJournal(Z,sim,stations,freeze,travel){
   };
   // Account for perspective before testing whether a subject is in view.
   // Only the dedicated garden lens or a close swim records the small polyps.
-  function encounter(camera,w,h,whale,ray,bell,bottom,moon){
+  function encounter(camera,w,h,whale,ray,bell,bottom,moon,shoalSeen){
     const p=sim.p;
     function inside(x,y,z,r=0){
       const k=camera.z/(camera.z-z);
@@ -39,6 +39,7 @@ function createJournal(Z,sim,stations,freeze,travel){
       case 4:
         if(whale&&inside(whale.x,whale.y,whale.z,36))log.record(4,p);
         if((bottom||Math.hypot(p.x-1618,p.y+901)<71)&&inside(1618,-901,-7,9))log.record(5,p);
+        if(shoalSeen)log.record(9,p);
         break;
       case 6:
         if(moon&&inside(moon.x,moon.y,moon.z,27))log.record(8,p);
@@ -198,7 +199,7 @@ function createJournal(Z,sim,stations,freeze,travel){
     if(book.open)return;
     freeze(true);
     log.visit(sim.p);flush();
-    area=current();entry=representative(area);guide=false;
+    area=current();entry=area===4&&viewingSchool()&&known(9)?9:representative(area);guide=false;
     if(chart)chart.zoom(1,area);
     book.showModal();render();
     $('atlasTab').focus({preventScroll:true});

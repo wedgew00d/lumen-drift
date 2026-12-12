@@ -16,7 +16,7 @@ function buildVault(T,root,u,Z,wake,garden){
   }
   mesh(new T.PlaneGeometry(1970,1400),`
     varying vec3 p;
-    uniform float clock,song;
+    uniform float clock,song,dim;
     uniform sampler2D noise;
     float n(vec2 q){return texture2D(noise,q).r;}
     void main(){
@@ -40,6 +40,8 @@ function buildVault(T,root,u,Z,wake,garden){
         c=mix(c,rock+vec3(.11,.047,.2)*sun,f);
         c+=vec3(.03,.17,.29)*exp(-abs(q.y-h)*.19)*r;
       }
+      // Frame the shoal against a darker band while keeping the blue shaft above.
+      c*=mix(vec3(1.),vec3(.41,.21,.48),dim*(1.-smoothstep(-90.,180.,q.y)));
       c=mix(vec3(.007,.021,.067),c,smoothstep(1090.,1300.,p.x));
       gl_FragColor=vec4(c,1.);
     }`).position.set(1690,-800,-460);
@@ -83,7 +85,11 @@ function buildVault(T,root,u,Z,wake,garden){
     uniform float song;
     uniform sampler2D noise;
     void main(){
-      vec3 N=normalize(cross(dFdx(p),dFdy(p)));
+      // Edge-on facets can produce a zero derivative. A single NaN here
+      // spreads to a black rectangle in both passes of the depth blur.
+      vec3 face=cross(dFdx(p),dFdy(p));
+      float area2=dot(face,face);
+      vec3 N=area2>1e-7?face*inversesqrt(area2):vec3(0.,0.,1.);
       vec2 uv=vec2(p.x+p.z,p.y);
       float k=texture2D(noise,uv*.016).r;
       float n=texture2D(noise,uv*.042).b;
