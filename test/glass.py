@@ -23,6 +23,20 @@ with sync_playwright() as pw:
         tap=p.tap if touch else p.click
         p.evaluate('__game.fast(32)')
         assert p.is_visible('#watch')
+        def check_meter():
+            assert p.is_visible('#perf')
+            iw,ih,scale=p.evaluate('__game.view')
+            assert p.inner_text('#outRes')==f'{iw*scale}×{ih*scale}'
+            assert p.inner_text('#baseRes')==f'{iw}×{ih}'
+            assert p.evaluate('''() => {
+                const a=document.querySelector('#perf').getBoundingClientRect();
+                return a.left>=0 && a.right<=innerWidth && a.bottom<innerHeight/4 &&
+                  ['#brand','#read','#clean','#lab','#fxBtn','#fsBtn','nav'].every(sel=>{
+                    const b=document.querySelector(sel).getBoundingClientRect();
+                    return b.left>=a.right||b.top>=a.bottom||b.right<=a.left||b.bottom<=a.top;
+                  });
+            }''')
+        check_meter()
         save('swim')
         if touch: tap('#watch')
         else: p.keyboard.press('c')
@@ -34,9 +48,11 @@ with sync_playwright() as pw:
         else: p.keyboard.press('q')
         p.evaluate('__game.fast(78)')
         tap('#hold')
+        assert p.inner_text('#rate')=='停止中'
         frame=p.evaluate('__game.sim.frame')
         if not touch:
             p.keyboard.press('h')
+            assert not p.is_visible('#perf')
             p.evaluate("document.querySelector('#clean').style.opacity=0")
             # Draw a complete frame each time, without ticking the simulation.
             def shot(name):
@@ -45,6 +61,11 @@ with sync_playwright() as pw:
                 save(name)
                 return p.screenshot()
             ref=shot('new')
+            p.keyboard.press('t')
+            assert not p.evaluate('__game.FX.optics')
+            assert shot('optics-off')!=ref
+            p.keyboard.press('t')
+            assert shot('optics-on')==ref
             p.keyboard.press('j')
             assert not p.evaluate('__game.FX.glass')
             assert shot('old')!=ref
@@ -60,6 +81,7 @@ with sync_playwright() as pw:
             p.keyboard.up('d')
             assert not p.evaluate('__game.observation.watching')
             p.keyboard.press('h')
+            check_meter()
         else:
             tap('#watch')
             p.evaluate('__game.fast(60)')
@@ -67,6 +89,12 @@ with sync_playwright() as pw:
         tap('#jump')
         p.evaluate('__game.step(1)')
         assert not p.is_visible('#watch')
+        if touch and w==390:
+            # Check the same WebGL context after rotating a portrait phone.
+            p.set_viewport_size(dict(width=932,height=430))
+            p.evaluate('__game.layout();__game.warp(2);__game.fast(40)')
+            check_meter()
+            save('rotated')
         assert not errors, errors
         print(w,'OK',round(view['zoom'],2))
         p.close()

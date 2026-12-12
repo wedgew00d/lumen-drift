@@ -2,7 +2,7 @@
 // 1コマの流れ：影（ライトの1灯）→ 舞台（低解像度＋奥行き。粒と泡も一緒）→ もやと光（別の絵）→ にじみ・ぼかし → 画面の解像度で合成（ここで水のゆらぎを掛ける）。
 (function () {
 'use strict';
-const VERSION = 'v0.4.0';
+const VERSION = 'v0.4.1';
 const Z = DiveSim, AU = window.DiveAudio;
 const $ = id => document.getElementById(id), clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const frame = $('frame'), canvas = $('c');
@@ -11,9 +11,9 @@ const A = Diver.mkActor(); Diver.step(A, sim.p);
 
 // 演出の入切（保存しない）
 let paused=false, redraw=true;
-const FX = {old:false,prior:false,glass:true,diffuseBell:true,drift:true,rift:true,crest:true,swell:true,art:true,scatter:true,absorb:true,refract:true,film:true,fine:!matchMedia('(pointer:coarse)').matches, flow:true, on: true, shadow: true, rim: true, atmo: true, caus: true, snow: true, wob: true, bloom: true, dof: true, grade: true, hud: true, ok: true };
+const FX = {old:false,prior:false,glass:true,optics:true,diffuseBell:true,drift:true,rift:true,crest:true,swell:true,art:true,scatter:true,absorb:true,refract:true,film:true,fine:!matchMedia('(pointer:coarse)').matches, flow:true, on: true, shadow: true, rim: true, atmo: true, caus: true, snow: true, wob: true, bloom: true, dof: true, grade: true, hud: true, ok: true };
 const FXKEYS = [['on', '演出ぜんぶ'],
-  ['glass','巨大クラゲの立体化（J）'],['diffuseBell','傘の内部散乱'],['drift','触手の流体追従'],
+  ['glass','巨大クラゲの立体化（J）'],['optics','傘の屈折と透過（T）'],['diffuseBell','傘の内部散乱'],['drift','触手の流体追従'],
    ['swell','波の立体化・鏡像'],['rift','薄明層の裂け目'],['crest','波頭の透過光・気泡'],['art','深海の光彩'], ['scatter','体積散乱・ライトの影'], ['fine','散乱の高精度化（12 → 28）'],
   ['absorb','水中の色吸収'],['refract','水流と光波の屈折'],['film','トーンマップと自動露出'],['flow','発光流体・遊泳粒子'], ['atmo', '光の筋・もや・光の輪'], ['caus', 'コースティクス（光の網）'], ['snow', 'マリンスノー・泡'], ['wob', '水のゆらぎ'], ['shadow', '影（ライト）'], ['rim', 'キャラの縁の光'],
   ['bloom', 'ブルーム'], ['dof', '被写界深度（遠景をぼかす）'], ['grade', '色調整・ビネット・粒'], ];
@@ -59,7 +59,8 @@ const water=waterLight(THREE,pmat,mkRT,pass,U.tNoise);
 const mFinal = pmat(`varying vec2 v;
 uniform vec2 base,beacon,ring;
 uniform bool newWater,art,showBell;
-uniform sampler2D jelly;
+uniform sampler2D jelly,bellMap;
+uniform bool through;
 uniform vec4 effects;
 uniform sampler2D fogMap,meter;
 vec3 filmic(vec3 x){
@@ -95,6 +96,18 @@ uniform vec3 answer;
       bend+=2.6*(world-ring)/max(1.,r)*exp(-abs(r-125.*age)*.12)*max(0.,1.-age*.56);
       vec2 more=bend*smoothstep(3.,40.,distAt(uv0))/uLow;
       if(distAt(uv0+off+more)>3.)off+=more;
+    }
+    vec2 jellyUV=v+off*.18;
+    float path=0.;
+    if(through){
+      vec4 lens=texture2D(bellMap,jellyUV);
+      // Never pull a nearer silhouette into the sampled water behind the bell.
+      if(lens.a>0. && distAt(uv0+off)>60.){
+        vec2 bend=clamp(lens.rg-.5*lens.a,-.3,.3)*32.*zoom/uLow;
+        vec2 q=uv0+off+bend;
+        if(all(greaterThan(q,vec2(0.)))&&all(lessThan(q,vec2(1.)))&&distAt(q)>60.)off+=bend;
+        path=2.*lens.b;
+      }
     }
     vec2 uvs = (floor((uv0 + off) * uLow) + 0.5) / uLow, vv = v + off;
     vec4 sampleScene = texture2D(tScene, uvs);
@@ -175,7 +188,8 @@ uniform vec3 answer;
       c+=vec3(.27,.026,.19)*exp(-abs(world.y+990.)*.022)*oc;
     }
     if(showBell){
-      vec4 creature=texture2D(jelly,v+off*.18);
+      vec4 creature=texture2D(jelly,jellyUV);
+      if(path>0.)c*=exp(-vec3(.58,.26,.10)*path);
       c=c*(1.-creature.a)+creature.rgb;
     }
     if(newWater && effects.w>.5){
@@ -194,7 +208,7 @@ uniform vec3 answer;
     gl_FragColor = vec4(c, 1.0);
   }`, { base:{value:new THREE.Vector2()},beacon:{value:new THREE.Vector2()},ring:{value:center},zoom:{value:1},answer:{value:new THREE.Vector3(0,0,-10)},age:{value:10},ink:{value:null},velocity:{value:null},fluid:{value:0},tScene: { value: null }, tBlur: { value: null }, tAtmo: { value: null }, tB1: { value: null }, tB2: { value: null }, tDepth: { value: null }, tNoise: U.tNoise,
   uLow: { value: new THREE.Vector2() }, uSeed: { value: new THREE.Vector2() }, uOn: { value: new THREE.Vector4(1, 1, 1, 1) }, uNear: { value: NEAR }, uFar: { value: FAR }, uPlay: { value: CAMD }, uWob: { value: 1 }, uT: { value: 0 }, uVig: { value: 0.4 } });
-Object.assign(mFinal.uniforms,water.uniforms,{jelly:mBright.uniforms.jelly,showBell:mBright.uniforms.showBell,art:{value:true}});
+Object.assign(mFinal.uniforms,water.uniforms,{bellMap:{value:null},through:{value:false},jelly:mBright.uniforms.jelly,showBell:mBright.uniforms.showBell,art:{value:true}});
 function pass(mat, target) { quad.material = mat; renderer.setRenderTarget(target); renderer.render(quadScene, quadCam); }
 function blur(src, tmp, dst, r) { mBlur.uniforms.t.value = src.texture; mBlur.uniforms.d.value.set(r / src.width, 0); pass(mBlur, tmp); mBlur.uniforms.t.value = tmp.texture; mBlur.uniforms.d.value.set(0, r / tmp.height); pass(mBlur, dst); }
 
@@ -224,7 +238,7 @@ function layout() {
   const cssW = (nw * f / dpr) + 'px';
   if (RT && nw === W && nh === H && fs === FS && canvas.style.width === cssW) { measureButtons(); hud.resize(); return; }
   W = nw; H = nh; FS = fs; renderer.setSize(W * FS, H * FS, false); canvas.style.width = cssW; canvas.style.height = (H * f / dpr) + 'px';
-  alloc(); measureButtons(); info(); hud.resize();
+  alloc(); measureButtons(); resetRate(); hud.resize();
 }
 
 // ---- HUD ----
@@ -349,7 +363,9 @@ function draw() {
   const u = mFinal.uniforms;
   camera.layers.set(0);
   const medusa=glass.render(renderer,camera,RT.scene,giant,enabled&&on('drift')?current.flow.vel:null,
-    on('diffuseBell'),lampI,S.lamp.l,Math.min(FS,2));
+    on('diffuseBell'),lampI,S.lamp.l,Math.min(FS,2),on('optics'),zoom);
+  u.through.value=!!medusa&&on('optics');
+  u.bellMap.value=u.through.value?glass.lens:null;
   u.jelly.value=medusa; u.showBell.value=!!medusa;
   if (on('bloom')) { mBright.uniforms.t.value = RT.scene.texture; mBright.uniforms.ta.value = RT.atmo.texture; pass(mBright, RT.b1a); blur(RT.b1a, RT.b1b, RT.b1a, 1.2); blur(RT.b1a, RT.b2b, RT.b2a, 1.0); blur(RT.b2a, RT.b2b, RT.b2a, 1.6); }
   if (on('dof')) { blur(RT.scene, RT.a, RT.b, 1.0); blur(RT.b, RT.a, RT.b, 1.5); }
@@ -387,6 +403,7 @@ addEventListener('keydown', e => {
   if(e.code==='Escape'&&watching){watch();return;}
   if(e.code==='KeyV'){FX.on=true;FX.prior=false;FX.old=!FX.old;fxUI();return;}
   if(e.code==='KeyJ'&&!FX.old&&!FX.prior){FX.on=true;FX.glass=!FX.glass;fxUI();return;}
+  if(e.code==='KeyT'&&glassOn()){FX.optics=!FX.optics;fxUI();return;}
   if(e.code==='KeyB'){compare();return;}
   if(e.code==='KeyR'){hold();return;}
   if (e.code === 'KeyP') { FX.on = !FX.on; fxUI(); return; }
@@ -451,19 +468,19 @@ function readInput() {
 const WARP = [[300, -48, '浅瀬'], [201, -380, '中層'], [310, -873, '深部']];
 function warp(i) { watching=false;focus=0;contact=null; if(paused)hold(); const q = WARP[i]; sim.p.x = q[0]; sim.p.y = q[1]; sim.p.vx = sim.p.vy = 0; cam.x = W<282 && i===2 ? trackX(sim.p) : q[0]; cam.y = q[1]; camClamp(); A.pony.init = false; zoneWas = Z.zoneAt(q[1]); hud.setZone(zoneWas); }
 function compare(){FX.on=true;FX.old=false;FX.prior=!FX.prior;fxUI()}
-function hold(){paused=!paused;redraw=true;info();fpsN=0;fpsT=performance.now();$('hold').textContent=paused?'再生':'停止';}
+function hold(){paused=!paused;redraw=true;resetRate();$('hold').textContent=paused?'再生':'停止';}
 $('compare').onclick=compare;
 $('hold').onclick=hold;
 function fxUI() {
   redraw=true;
-  $('compare').textContent=FX.old?'0.1.0':FX.prior?'旧 0.2.0':'新 0.4.0';
+  $('compare').textContent=FX.old?'0.1.0':FX.prior?'旧 0.2.0':'新 0.4.1';
   $('compare').classList.toggle('old',FX.old||FX.prior);
  const box = $('fxList'); box.innerHTML = '';
   const stats=document.createElement('div');stats.id='stats';stats.className='shint';box.appendChild(stats);info();
   const row0 = document.createElement('div'); row0.className = 'wrow'; row0.innerHTML = '<span>移動</span>';
   WARP.forEach((q, i) => { const b = document.createElement('button'); b.className = 'wbtn'; b.textContent = q[2]; b.addEventListener('click', () => warp(i)); row0.appendChild(b); }); box.appendChild(row0);
   for (const [k, name] of FXKEYS) { const b = document.createElement('button'); b.className = 'pbtn' + (FX[k] ? ' on' : '') + (k === 'on' ? ' master' : ''); b.textContent = name + '：' + (FX[k] ? 'ON' : 'OFF');
-    if (((FX.prior||FX.old)&&['swell','art','crest','rift','glass','diffuseBell','drift'].includes(k)) || (k==='diffuseBell'&&!FX.glass)||(k==='drift'&&(!FX.glass||!FX.flow||!current))||(k==='crest'&&!FX.swell)|| (k==='fine'&&!FX.scatter)|| (k !== 'on' && (!FX.on || (FX.old&&['scatter','fine','absorb','refract','film'].includes(k))))) b.disabled = true; b.addEventListener('click', () => { FX[k] = !FX[k]; fxUI(); }); box.appendChild(b); }
+    if (((FX.prior||FX.old)&&['swell','art','crest','rift','glass','optics','diffuseBell','drift'].includes(k)) || ((k==='optics'||k==='diffuseBell')&&!FX.glass)||(k==='drift'&&(!FX.glass||!FX.flow||!current))||(k==='crest'&&!FX.swell)|| (k==='fine'&&!FX.scatter)|| (k !== 'on' && (!FX.on || (FX.old&&['scatter','fine','absorb','refract','film'].includes(k))))) b.disabled = true; b.addEventListener('click', () => { FX[k] = !FX[k]; fxUI(); }); box.appendChild(b); }
   const row = document.createElement('label'); row.className = 'srow'; row.innerHTML = '<span>主人公の見え方：<b id="seeVal"></b></span><input type="range" min="0" max="4" step="1">';
   const sl = row.querySelector('input'); sl.value = SEE; row.querySelector('b').textContent = SEENAME[SEE]; sl.addEventListener('input', () => { redraw=true;SEE = +sl.value;F.heroU.uSee.value=F.backU.uSee.value=SEE/4; $('seeVal').textContent = SEENAME[SEE]; }); box.appendChild(row);
   const hint = document.createElement('div'); hint.className = 'shint'; hint.textContent = '後ろのもや・縁の光の下限・服の暗部の3つを一緒に動かす'; box.appendChild(hint);
@@ -481,11 +498,30 @@ $('fxBtn').addEventListener('click', () => $('fxPanel').classList.toggle('show')
 function bootKeys() { $('bootKeys').innerHTML = isTouch ? '<b>左のスティック</b>泳ぐ<b>BOOST</b>強く蹴る<b>灯</b>ライトの入切' : '<b>W A S D / 矢印</b>泳ぐ<b>Space / Shift</b>強く蹴る<br><b>右クリック</b>強く蹴るの入切<b>F</b>ライトの入切'; }
 function start() { if (started) return; started = true; window.__started = true; $('boot').classList.add('hide'); wake(); hud.call = { z: zoneWas, t: 0 }; }
 $('bootBtn').addEventListener('click', start);
-let fps = 0, fpsN = 0, fpsT = performance.now();
-function info() {
- const el=$('stats');
- if(el)el.textContent=VERSION+'  /  '+W+'×'+H+'  /  '+(HALF?'FP16':'8 bit')+'  /  '+(paused?'停止中':fps+' fps');
+// Count rendered frames, independently of the fixed 60 Hz simulation.
+let fps=null, fpsN=0, fpsT=null;
+function resetRate(){
+  fpsT=null;fpsN=0;fps=null;info();
 }
+function info(){
+  const rate=paused?'停止中':fps===null?'— FPS':fps+' FPS';
+  $('rate').textContent=rate;
+  $('outRes').textContent=gl.drawingBufferWidth+'×'+gl.drawingBufferHeight;
+  $('baseRes').textContent=W+'×'+H;
+  const el=$('stats');
+  if(el)el.textContent=VERSION+'  /  '+W+'×'+H+'  /  '+(HALF?'FP16':'8 bit')+'  /  '+rate;
+}
+function measureRate(now){
+  if(document.hidden)return;
+  if(fpsT===null){fpsT=now;return;}
+  ++fpsN;
+  const elapsed=now-fpsT;
+  if(elapsed<500)return;
+  const value=1000*fpsN/elapsed;
+  fps=value.toFixed(value<10?1:0);
+  fpsT=now;fpsN=0;info();
+}
+document.addEventListener('visibilitychange',resetRate);
 
 window.__game = { get observation(){return {watching,zoom,focus}},get echo(){return contact&&{...contact}}, get sim() { return sim; }, get started() { return started; }, get boostLock() { return boostLock; }, get hero() { return A; }, hud, FX, draw, see(v) { SEE = v; }, seeNow() { return SEE; }, fxUI, S, F, cam, warp, get view() { return [W, H, FS]; },
   step(n) { for (let i = 0; i < (n || 1); i++) tick(); update(); draw(); hud.draw(); }, fast(n) { for (let i = 0; i < (n || 1); i++) { tick(); update(); } draw(); hud.draw(); },
@@ -499,7 +535,7 @@ function loop(now) {
   acc += Math.min(0.1, (now - last) / 1000); last = now; let n = 0; while (acc >= 1 / 60 && n < 5) { tick(); acc -= 1 / 60; n++; }
   if (!started && navigator.getGamepads) for (const g of navigator.getGamepads()) if (g && g.buttons.some(b => b.pressed)) { start(); break; }      // パッドのボタンでも始められる
   update(); draw(); hud.draw();
-  fpsN++; if (now - fpsT >= 500) { fps = Math.round(fpsN * 1000 / (now - fpsT)); fpsN = 0; fpsT = now; info(); }
+  measureRate(now);
 }
 document.body.classList.toggle('touch', isTouch);
 addEventListener('resize', layout); if (window.visualViewport) visualViewport.addEventListener('resize', layout);
