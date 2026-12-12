@@ -117,6 +117,9 @@ with sync_playwright() as pw:
             assert p.inner_text('#zone')=='月虹の晶洞'
             act('#jump')
             p.evaluate('__game.step(1)')
+            assert p.inner_text('#zone')=='沈没船の墓場'
+            act('#jump')
+            p.evaluate('__game.step(1)')
             assert p.inner_text('#zone')=='有光層'
             act('#fxBtn')
             p.get_by_text("熱水域",exact=True).tap()

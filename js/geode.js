@@ -41,7 +41,7 @@ function createGeode(T,S,Z,flowRect){
     varying vec2 pos;
     void main(){
       vec2 map=mix(cam.xy,pos,250./610.);
-      if(map.x<2500.)discard;
+      if(map.x<2500.||map.x>=3450.)discard;
       vec2 p=pos-vec2(3015.,-811.);
       float t=clock*.012;
       float cloud=n(p*.0016+vec2(t*.32,t*.14));

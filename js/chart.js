@@ -63,12 +63,12 @@ function createChart(Z,log,stations){
       for(let i=0;i<trace.length;i+=2)lit.fillRect(trace[i]-r,trace[i+1]-r,2*r,2*r);
     }
   }
-  const labels=['浅瀬','薄明層','無光層','星灯洞','大空洞','黒煙の庭','晶洞'];
-  const aim=[[490,88],[542,370],[201,649],[859,581],[1460,447],[2198,461],[2982,458]];
+  const labels=['浅瀬','薄明層','無光層','星灯洞','大空洞','黒煙の庭','晶洞','沈没船'];
+  const aim=[[490,88],[542,370],[201,649],[859,581],[1460,447],[2198,461],[2982,458],[3890,396]];
   // Place recovered plates in the negative space above the caves. Coordinates
   // are in the cross section, not the live positions of the animals.
   const plates=[[850,88,235],[833,310,251],[476,634,244],[1125,383,224],
-    [1486,194,480],[1730,372,166],[2114,227,278],[2389,285,301],[2982,194,400],[1850,126,258]];
+    [1486,194,480],[1730,372,166],[2114,227,278],[2389,285,301],[2982,194,400],[1850,126,258],[3820,167,345]];
   let mag=1,cx=Z.WORLD/2,cy=522,scale=1,boxes=[],icons=[];
   function focus(i){
     cx=mag===1?Z.WORLD/2:stations[i][0];

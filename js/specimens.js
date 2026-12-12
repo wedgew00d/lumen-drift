@@ -26,7 +26,51 @@ function specimen(c,id,x,y,size,t,mini=false){
     if(!mini)glow(x,y,r*4,f+'66');dot(x,y,r,f);
   }
   function fin(path,...colors){shape(path,grad(-5,-16,23,64,...colors),'#80effca8',1.1);}
-  if(id==='weaver'){
+  if(id==='lantern'){
+    c.save();c.translate(0,25+8*wave);
+    glow(0,-14,186,'#ec661043');
+    // Draw the rear pairs first, with the two shorter arms curled forward.
+    for(let j=0;j<8;j++){
+      const sign=j%2?1:-1,a=(j>>1),w=Math.sin(1.62*t+j*1.8);
+      const x=sign*[188,149,200,98][a],y=[-13,77,34,113][a]+12*w;
+      c.save();c.scale(sign,1);
+      const path=new Path2D();
+      const ex=sign*x;
+      path.moveTo(16,6);
+      path.bezierCurveTo(54,25+18*a,ex-64,y-44*w,ex-18,y);
+      path.bezierCurveTo(ex+34,y+31,ex+28,y-42,ex+4,y-19);
+      const samples=[];
+      for(let i=0;i<=40;i++){
+        const k=i/40,z=1-k;
+        const at=(p,q,r,s)=>z**3*p+3*z*z*k*q+3*z*k*k*r+k**3*s;
+        samples.push([at(16,54,ex-64,ex-18),at(6,25+18*a,y-44*w,y)]);
+      }
+      for(const [color,r] of [['#41133b',3],['#da4931',0],['#ffab5d',-7]]){
+        c.strokeStyle=color;c.lineCap='round';c.lineWidth=5;c.stroke(path);
+        for(let i=0;i<40;i++){
+          c.lineWidth=Math.max(4,35*(1-i/40)**1.3+r);
+          c.beginPath();c.moveTo(...samples[i]);c.lineTo(...samples[i+1]);c.stroke();
+        }
+      }
+      if(!mini)for(let i=7;i<38;i+=4)
+        pearl(samples[i][0],samples[i][1]+11-i*.24,4-i*.073,'#ffe193');
+      c.restore();
+    }
+    for(const s of [-1,1])dot(s*59,-76,18,'#ea6944',23);
+    shape('M-45 15 C-87 -44 -61 -137 -4 -137 C64 -139 89 -48 46 15 Q0 51 -45 15Z',
+      grad(-62,-76,64,-62,'#9f2442','#ff762c','#ffaf41','#ba3233','#661c47'),'#ffab63',2);
+    for(let i=-2;i<=2;i++)for(let j=1;j<9;j++){
+      const d=j/9;
+      pearl(i*21*Math.sin(1.1*d+.4),-128+11*j,1.45+1.3*Math.cos(j*.74-t*3),'#ffe38b');
+    }
+    for(const s of [-1,1]){
+      const x=41*s;
+      dot(x,-2,24,'#ab3046',22);dot(x,-4,18,'#401435');
+      dot(x,-4,15,'#ffbd45');dot(x-2,-4,14,'#170c23',5);
+      pearl(x-6,-11,4.3,'#fff6ca');
+    }
+    c.restore();
+  }else if(id==='weaver'){
     // A broadside view of one fish, with the two banks of the shoal behind.
     function herring(x,y,k,a,phase,tint){
       const beat=Math.sin(t*5.1+phase);

@@ -79,6 +79,11 @@ function thunder(depth){
   setTimeout(()=>{rainBed.src.disconnect(lp);lp.disconnect();g.disconnect();},3600);
 }
 function event(e) { if (!c) return;
+  if(e.t==='wreck'){
+    for(const [ratio,gain] of [[1,.029],[2.03,.012],[3.81,.004],[5.16,.002]])
+      blip(e.hz*ratio*1.011,e.hz*ratio,2.28,gain);
+    return;
+  }
   if(e.t==='thunder')return thunder(e.depth);
   if (e.t === 'answer') {
     blip(246,196,1.36,.022);

@@ -226,7 +226,7 @@ function createNautilus(T,S,Z,root,pod,u,mesh){
   }
   function update(t,w,enabled,light){
     const camera=S.SU.uCam.value;
-    root.visible=camera.x+w*.5>2500&&camera.y< -411;
+    root.visible=camera.x+w*.5>2500&&camera.x-w*.5<3480&&camera.y< -411;
     if(!root.visible)return null;
     pod.visible=enabled&&camera.x+w*.5>2800;
     pose(t);

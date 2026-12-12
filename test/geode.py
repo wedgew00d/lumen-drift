@@ -106,6 +106,8 @@ with sync_playwright() as pw:
             act('#seeOther');act('#revisit')
             assert ev('g.observation.watching && !isFinite(n.arrival)')
             act('#jump');ev('g.step(1)')
+            assert p.inner_text('#zone')=='沈没船の墓場'
+            act('#jump');ev('g.step(1)')
             assert p.inner_text('#zone')=='有光層'
             act('#fxBtn');p.get_by_text('月虹の晶洞',exact=True).last.tap()
             ev('g.step(1)')

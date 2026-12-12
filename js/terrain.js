@@ -61,6 +61,12 @@ function buildTerrain(T,S,Z){
         vec3 shade=jade*(.042+rim*(.24+.44*seamLight)*(.4+grain));
         outgoingLight=mix(outgoingLight,.31*outgoingLight+shade*back,smoothstep(2500.,2730.,vWp.x));
       }
+      if(vWp.x>3300.){
+        vec3 iron=mix(vec3(.032,.11,.18),vec3(.34,.117,.064),smoothstep(.35,.8,blocks+.21*grain));
+        vec3 sand=mix(iron,vec3(.144,.27,.24),smoothstep(907.,1015.,-vWp.y));
+        outgoingLight=mix(outgoingLight,.25*outgoingLight+sand*(.1+rim*(.32+grit*.6))*back,
+                          smoothstep(3300.,3550.,vWp.x));
+      }
       gl_FragColor=vec4(outgoingLight,diffuseColor.a);`);
   };
   const chunks=[];

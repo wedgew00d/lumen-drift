@@ -21,10 +21,17 @@ function swim(route) {
   assert.equal(Z.inBasin(p),target===1750);
   assert.equal(Z.inVents(p),target===2510);
   assert.equal(Z.inGeode(p),target===3290);
+  assert.equal(Z.inWreck(p),target>=3410);
 }
 assert(Z.solid(734,-912));
 assert(!Z.hitBody(734,-873) && !Z.hitBody(734,-958));
-for (const route of [upper, lower, [[2510,-854],[2920,-854],[3290,-854]], [[1750,-854],[2222,-854],[2510,-854]], [[901,-861],[1450,-861],[1750,-861]]]) {
+// Across two decks, out via the fracture, and back along the upper edge.
+const cabin=[[3290,-854],[3776,-854],[3865,-854],[4030,-833],[4190,-797]];
+const breach=[[3776,-854],[3860,-854],[3860,-698],[4070,-675],[4190,-695],[4190,-797]];
+for(const [x,to,y,m,h] of Z.decks){
+  assert(Z.solid((x+to)/2,y+m*(to-x)/2-h/2));
+}
+for (const route of [cabin,breach,upper, lower, [[2510,-854],[2920,-854],[3290,-854]], [[1750,-854],[2222,-854],[2510,-854]], [[901,-861],[1450,-861],[1750,-861]]]) {
   swim(route);
   swim([...route].reverse());
 }

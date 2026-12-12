@@ -194,7 +194,7 @@ function createStudio(engine){
     if(album.active){e.stopImmediatePropagation();album.keys(e);return;}
     if(e.metaKey||e.ctrlKey||e.altKey)return;
     if(!shooting){
-      if(e.code==='Digit8'&&!$('journal').open){
+      if(e.code==='Digit8'&&!e.shiftKey&&!$('journal').open){
         e.stopImmediatePropagation();e.preventDefault();if(!e.repeat)open();
       }
       return;
