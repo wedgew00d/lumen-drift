@@ -2,7 +2,7 @@
 // 1コマの流れ：影（ライトの1灯）→ 舞台（低解像度＋奥行き。粒と泡も一緒）→ もやと光（別の絵）→ にじみ・ぼかし → 画面の解像度で合成（ここで水のゆらぎを掛ける）。
 (function () {
 'use strict';
-const VERSION = 'v0.2.1';
+const VERSION = 'v0.2.2';
 const Z = DiveSim, AU = window.DiveAudio;
 const $ = id => document.getElementById(id), clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const frame = $('frame'), canvas = $('c');
@@ -11,8 +11,8 @@ const A = Diver.mkActor(); Diver.step(A, sim.p);
 
 // 演出の入切（保存しない）
 let paused=false, redraw=true;
-const FX = {old:false,prior:false,swell:true,art:true,scatter:true,absorb:true,refract:true,film:true,fine:!matchMedia('(pointer:coarse)').matches, flow:true, on: true, shadow: true, rim: true, atmo: true, caus: true, snow: true, wob: true, bloom: true, dof: true, grade: true, hud: true, ok: true };
-const FXKEYS = [['on', '演出ぜんぶ'], ['swell','波の立体化・鏡像'],['art','深海の光彩'], ['scatter','体積散乱・ライトの影'], ['fine','散乱の高精度化（12 → 28）'],
+const FX = {old:false,prior:false,crest:true,swell:true,art:true,scatter:true,absorb:true,refract:true,film:true,fine:!matchMedia('(pointer:coarse)').matches, flow:true, on: true, shadow: true, rim: true, atmo: true, caus: true, snow: true, wob: true, bloom: true, dof: true, grade: true, hud: true, ok: true };
+const FXKEYS = [['on', '演出ぜんぶ'], ['swell','波の立体化・鏡像'],['crest','波頭の透過光・気泡'],['art','深海の光彩'], ['scatter','体積散乱・ライトの影'], ['fine','散乱の高精度化（12 → 28）'],
   ['absorb','水中の色吸収'],['refract','水流と光波の屈折'],['film','トーンマップと自動露出'],['flow','発光流体・遊泳粒子'], ['atmo', '光の筋・もや・光の輪'], ['caus', 'コースティクス（光の網）'], ['snow', 'マリンスノー・泡'], ['wob', '水のゆらぎ'], ['shadow', '影（ライト）'], ['rim', 'キャラの縁の光'],
   ['bloom', 'ブルーム'], ['dof', '被写界深度（遠景をぼかす）'], ['grade', '色調整・ビネット・粒'], ];
 const on = k => FX.on && FX[k];
@@ -264,7 +264,7 @@ function draw() {
   const sh = on('shadow'); if (sh !== shadowState) { shadowState = sh; S.lamp.l.castShadow = sh; }
   for (const m of F.snow) m.visible = on('snow');
   renderer.setClearColor(col, 1);
-  swell(renderer,camera,RT.mirror,S.flatSea,on('swell')&&!FX.old&&!FX.prior,W,H);
+  swell(renderer,camera,RT.mirror,S.flatSea,on('swell')&&!FX.old&&!FX.prior,W,H,on('crest'));
   // 1. 舞台（＋粒・泡）
   camera.layers.set(0); camera.layers.enable(2); renderer.setRenderTarget(RT.scene); renderer.clear(); renderer.render(scene, camera);
   // 2. もやと光（舞台の奥行きを見て、物の後ろは描かない）
@@ -288,19 +288,33 @@ const KEYMAP = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'ri
 const held = { left: false, right: false, up: false, down: false, boost: false, lamp: false }, latch = { lamp: 0 };
 let started = true;
 let fakePad = null, padSeen = false, boostLock = false;      // 右クリックで「強く蹴る」を入れっぱなしにする（もう一度で戻す）
+function soundUI(){
+  $('volume').value=AU.volume;
+  $('level').textContent=AU.volume+'%';
+  $('mute').textContent=AU.muted?'消音解除':'消音';
+}
+function mute(){ AU.toggle(); soundUI(); }
+$('mute').onclick=mute;
+$('volume').oninput=e=>{ AU.setVolume(+e.target.value); soundUI(); };
+$('volume').onpointerup=e=>e.target.blur();
+soundUI();
 function wake() { if (AU) try { AU.start(); } catch (_) { } }
-addEventListener('keydown', e => { const act = KEYMAP[e.code]; if (act) e.preventDefault(); if (e.repeat) return;
+addEventListener('keydown', e => {
+  if (e.target.tagName==='INPUT' && /^(Arrow|Home|End|Page)/.test(e.code)) return;
+  if (e.target.id==='mute' && e.code==='Space') return;
+  const act = KEYMAP[e.code]; if (act) e.preventDefault(); if (e.repeat) return;
   if (!started) { if (window.__ready && (e.code === 'Enter' || e.code === 'Space')) start(); return; }
   wake();
   if(e.code==='KeyV'){FX.on=true;FX.prior=false;FX.old=!FX.old;fxUI();return;}
   if(e.code==='KeyB'){compare();return;}
   if(e.code==='KeyR'){hold();return;}
   if (e.code === 'KeyP') { FX.on = !FX.on; fxUI(); return; }
-  if (e.code === 'KeyM' && AU) { AU.toggle(); return; }
+  if (e.code === 'KeyM' && AU) { mute(); return; }
   if (e.code === 'Digit1' || e.code === 'Digit2' || e.code === 'Digit3') { warp(+e.code.slice(5) - 1); return; }
   if (paused && act) hold();
   if (!act) return; held[act] = true; if (act in latch) latch[act] = 2; });
-addEventListener('keyup', e => { const act = KEYMAP[e.code]; if (act) held[act] = false; });
+addEventListener('keyup', e => {
+  const act = KEYMAP[e.code]; if (act) held[act] = false; });
 const stickEl = $('stick'), knob = $('stickKnob'), stick = { id: null, ox: 0, oy: 0, ax: 0, ay: 0 }, pointers = new Map();
 let buttons = [];
 function measureButtons() { buttons = [...document.querySelectorAll('.tbtn')].map(el => { const r = el.getBoundingClientRect(); return { el, act: el.dataset.act, x: r.left + r.width / 2, y: r.top + r.height / 2, r: r.width / 2 }; }); }
@@ -361,18 +375,18 @@ $('compare').onclick=compare;
 $('hold').onclick=hold;
 function fxUI() {
   redraw=true;
-  $('compare').textContent=FX.old?'0.1.0':FX.prior?'旧 0.2.0':'新 0.2.1';
+  $('compare').textContent=FX.old?'0.1.0':FX.prior?'旧 0.2.0':'新 0.2.2';
   $('compare').classList.toggle('old',FX.old||FX.prior);
  const box = $('fxList'); box.innerHTML = '';
   const stats=document.createElement('div');stats.id='stats';stats.className='shint';box.appendChild(stats);info();
   const row0 = document.createElement('div'); row0.className = 'wrow'; row0.innerHTML = '<span>移動</span>';
   WARP.forEach((q, i) => { const b = document.createElement('button'); b.className = 'wbtn'; b.textContent = q[2]; b.addEventListener('click', () => warp(i)); row0.appendChild(b); }); box.appendChild(row0);
   for (const [k, name] of FXKEYS) { const b = document.createElement('button'); b.className = 'pbtn' + (FX[k] ? ' on' : '') + (k === 'on' ? ' master' : ''); b.textContent = name + '：' + (FX[k] ? 'ON' : 'OFF');
-    if (((FX.prior||FX.old)&&['swell','art'].includes(k)) || (k==='fine'&&!FX.scatter)|| (k !== 'on' && (!FX.on || (FX.old&&['scatter','fine','absorb','refract','film'].includes(k))))) b.disabled = true; b.addEventListener('click', () => { FX[k] = !FX[k]; fxUI(); }); box.appendChild(b); }
+    if (((FX.prior||FX.old)&&['swell','art','crest'].includes(k)) || (k==='crest'&&!FX.swell)|| (k==='fine'&&!FX.scatter)|| (k !== 'on' && (!FX.on || (FX.old&&['scatter','fine','absorb','refract','film'].includes(k))))) b.disabled = true; b.addEventListener('click', () => { FX[k] = !FX[k]; fxUI(); }); box.appendChild(b); }
   const row = document.createElement('label'); row.className = 'srow'; row.innerHTML = '<span>主人公の見え方：<b id="seeVal"></b></span><input type="range" min="0" max="4" step="1">';
   const sl = row.querySelector('input'); sl.value = SEE; row.querySelector('b').textContent = SEENAME[SEE]; sl.addEventListener('input', () => { redraw=true;SEE = +sl.value;F.heroU.uSee.value=F.backU.uSee.value=SEE/4; $('seeVal').textContent = SEENAME[SEE]; }); box.appendChild(row);
   const hint = document.createElement('div'); hint.className = 'shint'; hint.textContent = '後ろのもや・縁の光の下限・服の暗部の3つを一緒に動かす'; box.appendChild(hint);
-  $('fxBtn').textContent = '演出：' + (FX.on ? 'ON' : 'OFF'); }
+  $('fxBtn').textContent = (FX.on ? '演出・音' : '設定・音'); }
 $('fxBtn').addEventListener('click', () => $('fxPanel').classList.toggle('show'));
 // 全画面（スマホ用。使えない環境ではボタンを出さない）
 { const fsBtn = $('fsBtn'), el = document.documentElement, can = !!(document.fullscreenEnabled && el.requestFullscreen), isFs = () => !!document.fullscreenElement;
