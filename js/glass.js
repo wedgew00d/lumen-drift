@@ -5,17 +5,17 @@ function glassMedusa(T,pmat,mkRT,pass,seaLife,storm){
   scene.add(root);
   const slot=value=>({value});
   const U={
-    seaLife,storm,optics:slot(false),mag:slot(1),clock:slot(0),stroke:slot(0),beat:slot(0),arrival:slot(-10),diffuseBell:slot(true),
+    seaLife,storm,optics:slot(false),mag:slot(1),cascade:slot(0),clock:slot(0),stroke:slot(0),beat:slot(0),arrival:slot(-10),diffuseBell:slot(true),
     zScene:slot(null),pixels:slot(new T.Vector2()),beam:slot(new T.Vector3()),
     lamp:slot(new T.Vector3()),power:slot(0),history:slot(null),follow:slot(false)
   };
   const shared=`
-    uniform float clock,stroke,beat,arrival;
+    uniform float clock,stroke,beat,arrival,cascade;
     uniform vec4 seaLife,storm;
     uniform bool optics;
     const float TAU=6.28318530718;
     float gauss(float x){return exp(-x*x);}
-    float wave(float delay){return gauss((arrival-delay)*4.8);}
+    float wave(float delay){return max(gauss((arrival-delay)*4.8),.88*cascade);}
     // The lip contracts more than the apex. Sixteen lobes carry the marginal organs.
     vec3 cap(float a,float s,float lining){
       float theta=1.68*s;
@@ -410,7 +410,7 @@ function glassMedusa(T,pmat,mkRT,pass,seaLife,storm){
     root.rotation.set(-.034+.11*Math.sin(g.t*.74),g.t*.13,-.17+.10*Math.sin(g.t*.7),'ZXY');
     root.updateMatrixWorld(true);
     U.clock.value=g.t;U.beat.value=g.beat;U.stroke.value=g.stroke;
-    U.arrival.value=g.arrival;U.diffuseBell.value=diffuse;
+    U.arrival.value=g.arrival;U.cascade.value=g.tide;U.diffuseBell.value=diffuse;
     U.zScene.value=stage.depthTexture;U.pixels.value.set(w,h);
     U.lamp.value.copy(spot.position);
     U.beam.value.subVectors(spot.target.position,spot.position).normalize();

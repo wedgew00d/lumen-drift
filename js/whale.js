@@ -255,7 +255,7 @@ function createWhale(T,S,Z,wake){
     out.set(cam.x+(fluke.x-cam.x)*k,cam.y+(fluke.y-cam.y)*k,
       gain*75*aft.x,gain*(100*stroke+26*aft.y));
   }
-  function update(t,echo,h,width,enabled,lighting){
+  function update(t,echo,h,width,enabled,lighting,relay=()=>0){
     const cam=S.SU.uCam.value;
     cold.position.copy(spur);warm.position.copy(fan);
     cold.color.copy(blue); warm.color.copy(amber);
@@ -264,6 +264,7 @@ function createWhale(T,S,Z,wake){
     eyeAt(t);
     u.clock.value=t;u.height.value=h;u.age.value=echo?t-echo.at:-20;
     u.song.value=enabled&&echo?Math.exp(-(((u.age.value-.59)*2.0)**2)):0;
+    if(enabled)u.song.value=Math.max(u.song.value,.84*relay(eye.x,eye.y));
     if(enabled)u.light.value.copy(eye);else u.light.value.set(0,0,0);
     pod.visible=enabled;
     const near=clamp((pod.position.z+316)/210);

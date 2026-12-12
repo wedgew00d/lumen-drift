@@ -79,6 +79,17 @@ function thunder(depth){
   setTimeout(()=>{rainBed.src.disconnect(lp);lp.disconnect();g.disconnect();},3600);
 }
 function event(e) { if (!c) return;
+  if(e.t==='tide'){
+    if(e.at===5||e.at===36){
+      blip(86,54,4.2,.019);
+      blip(129,81,3.7,.009,.19);
+    }else{
+      const hz=({12:196,26:293.66,29:440,42:392,45:587.33})[e.at];
+      blip(hz,hz*.994,2.9,.009);
+      blip(hz*1.5,hz*1.49,2.2,.005,.23);
+    }
+    return;
+  }
   if(e.t==='astral'){
     // Slow beating partials. Schedule the next phrase on a simulation tick.
     for(const [ratio,gain] of [[1,.038],[1.008,.014],[2,.016],[3.01,.006]]){

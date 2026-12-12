@@ -7,10 +7,10 @@ function createAbyss(T,S,Z){
   S.scene.add(root);root.add(animal);
   const V=T.Vector3,slot=value=>({value});
   const u={...S.SU,origin:slot(new T.Vector2(x,y)),clock:slot(0),age:slot(-20),
-    noise:S.SU.tNoise,scalePx:slot(1),gaze:slot(new T.Vector2()),glow:slot(1)};
+    noise:S.SU.tNoise,scalePx:slot(1),gaze:slot(new T.Vector2()),glow:slot(1),cascade:slot(0)};
   const common=`
     ${deepSkyGLSL}
-    uniform float clock,age,scalePx,glow;
+    uniform float clock,age,scalePx,glow,cascade;
     uniform vec2 origin,gaze;
     uniform sampler2D noise;
     float sq(float v){return v*v;}
@@ -19,7 +19,7 @@ function createAbyss(T,S,Z){
     float beat(float s){return bell((age-.0044*s)*1.8);}
     float song(float s){
       float a=age-.0044*s;
-      return glow*smoothstep(-.17,.18,a)*exp(-max(a-.7,0.)*.26);
+      return glow*max(cascade,smoothstep(-.17,.18,a)*exp(-max(a-.7,0.)*.26));
     }
     vec3 water(vec3 a){return vec3(origin+a.xy*(1.-a.z/250.),a.z);}
   `;
@@ -432,7 +432,7 @@ function createAbyss(T,S,Z){
     const target=auto?fade((a-.76)/4.6)*(1-fade((a-times[3]-1.4)/2.8)):0;
     view=target<view?Math.max(target,view-1/51):target;
   }
-  function update(t,w,on,bio,p,zoom){
+  function update(t,w,on,bio,p,zoom,relay){
     const cam=u.uCam.value;
     jet=null;
     root.visible=cam.x+w*.5>4358&&cam.y< -370;
@@ -441,6 +441,7 @@ function createAbyss(T,S,Z){
     const age=on&&Number.isFinite(arrival)?t-arrival:-20;
     u.clock.value=t-born;u.age.value=age;u.glow.value=bio?1:0;u.scalePx.value=zoom;
     focus(t);
+    u.cascade.value=.54*relay(eye.x,eye.y);
     u.gaze.value.set(eye.x-p.x,eye.y-p.y).normalize();
     const k=250/(250-eye.z);
     answer.set(cam.x+(eye.x-cam.x)*k,cam.y+(eye.y-cam.y)*k,age-.24);
@@ -454,7 +455,7 @@ function createAbyss(T,S,Z){
       const cold=S.spurLight.l,warm=S.fanLight.l;
       cold.position.set(x-204,y+43,10);cold.color.setRGB(.12,.66,1);cold.intensity=1.76;
       warm.position.set(answer.x,answer.y,8);warm.color.setRGB(1,.42,.07);
-      warm.intensity=on?.75+2.96*lift:0;
+      warm.intensity=on?.75+2.96*Math.max(lift,u.cascade.value):0;
     }
     return on?eye:null;
   }

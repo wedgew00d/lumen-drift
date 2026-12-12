@@ -280,7 +280,7 @@ function createShoal(T,S,Z,flowRect){
       gl_FragColor=vec4(color,.109*exp(-d*6.4)+.16*exp(-d*51.)+
         streak*(.085*exp(-y*y*12.)+.264*exp(-y*y*160.)));
     }`,true);
-  function update(camera,w,h,tide,visible,lens){
+  function update(camera,w,h,tide,visible,lens,relay){
     root.visible=visible&&camera.x+w/2>1310&&camera.x-w/2<1790&&camera.y< -390;
     if(!root.visible)return false;
     shared.clock.value=model.time;
@@ -294,7 +294,7 @@ function createShoal(T,S,Z,flowRect){
       attrs.loc.setXYZW(i,f.x,f.y,f.z,f.scale);
       attrs.speed.setXYZW(i,f.vx,f.vy,f.vz,f.phase);
       const merge=Math.max(0,1-Math.abs(f.age-3.15)*2.75);
-      attrs.light.setXYZW(i,f.flash,f.side,f.alert,merge*merge);
+      attrs.light.setXYZW(i,Math.max(f.flash,.84*relay(f.x,f.y)),f.side,f.alert,merge*merge);
     }
     for(const a of Object.values(attrs))a.needsUpdate=true;
     return seen>=12;

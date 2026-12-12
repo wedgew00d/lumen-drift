@@ -2,7 +2,7 @@
 // 1コマの流れ：影（ライトの1灯）→ 舞台（低解像度＋奥行き。粒と泡も一緒）→ もやと光（別の絵）→ にじみ・ぼかし → 画面の解像度で合成（ここで水のゆらぎを掛ける）。
 (function () {
 'use strict';
-const VERSION = 'v0.18.0';
+const VERSION = 'v0.19.0';
 const Z = DiveSim, AU = window.DiveAudio;
 const $ = id => document.getElementById(id), clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const frame = $('frame'), canvas = $('c');
@@ -40,6 +40,8 @@ const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let noFlash=reduced||query.get('lightning')==='off';
 try{noFlash||=localStorage.getItem('lumen-drift.lightning')==='off';}catch(_){}
 const weather=SeaWeather.create(query.get('weather'),!noFlash);
+const tide=LivingSea.create(query.get('tide')||(location.hash==='#tide'?'voyage':null),reduced);
+let tideView=false,tideFocus=0;
 const sky=createOceanSky(THREE,S,U,Z);
 function syncDay(){
   day.enable(FX.on&&!FX.prior&&!FX.old);
@@ -75,6 +77,7 @@ const fullFlow=query.has('fullFlow');
 const current=HALF?spawnCurrent(THREE,renderer,Z,scene,flowRect,fullFlow):null;
 const wake=current?createWake(THREE,S,Z,flowRect,pmat,pass):null;
 const garden=S.garden=createGarden(THREE,S,Z,flowRect,pmat,pass,!!current);
+const procession=createProcession(THREE,S,Z,flowRect,tide);
 const school=createShoal(THREE,S,Z,flowRect);
 const whale=createWhale(THREE,S,Z,wake);
 const vents=createVents(THREE,S,Z,flowRect);
@@ -331,6 +334,7 @@ function watchSchool(){
 }
 $('school').onclick=watchSchool;
 function watch(){
+  tideView=false;
   if(zoneWas!==2)return;
   if(paused)hold();
   abyss.cancelCamera();schoolView=bottomView=false;watching=!watching;
@@ -338,6 +342,7 @@ function watch(){
 $('watch').onclick=watch;
 function lookDown(){
   if(!encounter&&!Z.inAbyss(sim.p))return;
+  tideView=false;
   abyss.cancelCamera();
   if(paused)hold();
   schoolView=watching=false;bottomView=!bottomView;
@@ -364,6 +369,7 @@ function trackX(p){
 function tick() {
   syncDay();day.step(1/60);
   if(weather.step())AU?.event({t:'thunder',depth:-sim.p.y*Z.M_PER_UNIT});
+  tide.step(AU,day.light.enabled);
   tSec += 1 / 60; hud.tick(1 / 60);
   if(call&&!call.sounded&&tSec-arrived>=call.at+.18){
     call.sounded=true;
@@ -390,8 +396,9 @@ function tick() {
   geode.tick(tSec,Z.inGeode(sim.p)&&on("moon"),AU);
   vents.tick(tSec,Z.inVents(sim.p)&&on("vents"),AU);
   const inp = readInput();
-  if(Math.hypot(inp.ax||0,inp.ay||0)>.1 || inp.up||inp.down||inp.left||inp.right){watching=bottomView=schoolView=false;abyss.cancelCamera();}
+  if(Math.hypot(inp.ax||0,inp.ay||0)>.1 || inp.up||inp.down||inp.left||inp.right){tideView=watching=bottomView=schoolView=false;abyss.cancelCamera();}
   const wasAbyss=Z.inAbyss(sim.p);
+  if(!tideView)tideFocus=reduced?0:Math.max(0,tideFocus-1/42);
   Z.step(sim, inp,day.light.night);visitBasin();notebook.log.visit(sim.p);
   // The same O button selects two different subjects in the two basins.
   if(wasAbyss!==Z.inAbyss(sim.p)){
@@ -428,6 +435,8 @@ function update() {
     +(deep?0:low)*(Math.min(W/250,H/144,1.82)-wide);
   const reveal=deep?Math.max(low,abyss.view):0;
   if(reveal)mag*=Math.pow(Math.min(W/764,H/423)/mag,reveal);
+  const tidalLens=tideFocus*tideFocus*(3-2*tideFocus);
+  mag+=(Math.min(W/416,H/232)-mag)*tidalLens;
   if(mag!==zoom)lens(mag);
   // Keep a nearby diver inside the composition in landscape.
   const span=W/(2*zoom), aim=grotto?985:415+11*Math.sin(tSec*.49);
@@ -439,6 +448,7 @@ function update() {
   const floor=deep?0:low;
   let cx=Math.round(cam.x)*(1-fov-floor-group)+group*(1550+18*Math.sin(school.model.time*.27))+focusX*fov+1618*floor;
   let cy=Math.round(cam.y)*(1-fov-floor-group)-837*group-886*floor+(follow?follow.y:hot?-881:encounter?-800:grotto?-860:-841+4*Math.sin(tSec*.65))*fov;
+  if(tidalLens){cx+=(277-cx)*tidalLens;cy+=(-733-cy)*tidalLens;}
   if(reveal){cx+=(abyss.x-cx)*reveal;cy+=(abyss.y-cy)*reveal;}
   // 深さで決まるもの：水の色、霧、太陽と環境光（深いほど暗く、青く）
   const w=S.water(cam.y);
@@ -479,19 +489,25 @@ function draw() {
   const enabled=!!current&&on('flow'), uf=mFinal.uniforms;
   const photo=uf.photo.value.w>.5;
   if(enabled&&!photo)current.flow.follow(camera.position.x,camera.position.y);
+  procession.update(day.light.enabled,camera.position,W/zoom,H/zoom,enabled?current.flow.vel:null,
+    center,tSec-pulseAt,day.light.night,climate.wind);
   const giant=glassOn() ? glass.pose(tSec,center,tSec-pulseAt) : null;
-  const j=bells(tSec,sim.p,enabled?current.flow:null,Math.exp(-(tSec-pulseAt)*2),giant);
+  if(giant){
+    giant.tide=procession.relay(giant.x,giant.y);
+    giant.light+=.82*giant.tide;
+  }
+  const j=bells(tSec,sim.p,enabled?current.flow:null,Math.exp(-(tSec-pulseAt)*2),giant,procession.relay);
   if(giant && zoneWas===2)j.giant=giant;
-  cave.update(tSec,center,tSec-pulseAt,H,on('bio'),W/zoom);
+  cave.update(tSec,center,tSec-pulseAt,H,on('bio'),W/zoom,procession.relay);
   whale.dim.value=schoolFocus;
-  const jets=whale.update(tSec-arrived,call,H,W/zoom,on('whale'),on('bio'));
+  const jets=whale.update(tSec-arrived,call,H,W/zoom,on('whale'),on('bio'),procession.relay);
   const jetsHot=vents.update(tSec,H,W/zoom,on('vents'),on('bio'));
   const siphon=geode.update(tSec,W/zoom,on('moon'),on('bio'));
   const octopus=wreck.update(tSec,W/zoom,on('wreck'),on('bio'),sim.p,lampI,zoom);
-  const eye=abyss.update(tSec,W/zoom,on('abyss'),on('bio'),sim.p,zoom);
+  const eye=abyss.update(tSec,W/zoom,on('abyss'),on('bio'),sim.p,zoom,procession.relay);
   const emit=on('wake')&&enabled?jets:null;
   if(current)current.tick(tSec,sim.p,j,enabled,emit||siphon||wreck.jet||abyss.jet,jetsHot);
-  const shoalSeen=school.update(camera.position,W/zoom,H/zoom,enabled?current.flow.vel:null,on('shoal'),schoolFocus);
+  const shoalSeen=school.update(camera.position,W/zoom,H/zoom,enabled?current.flow.vel:null,on('shoal'),schoolFocus,procession.relay);
   if(!photo)notebook.encounter(camera.position,W/zoom,H/zoom,
     on('whale')?whale.pod.position:null,zoneWas===1&&riftOn()?mantaAt(tSec):null,giant,bottomView,on("moon")?geode.pod.position:null,shoalSeen,octopus,eye);
   wreck.flow(enabled?current.flow.vel:null);
@@ -680,10 +696,11 @@ function readInput() {
 
 // ---- UI（ドットにしない） ----
 const WARP = [[300, -48, '浅瀬'], [201, -380, '中層'], [310, -873, '深部'], [901, -861, '星灯洞'],[1450,-854,'大空洞'],[2222,-854,'熱水域'],[2920,-854,'月虹の晶洞'],[3776,-854,'沈没船'],[4912,-854,'星環の淵']];
-function warp(i) {
+function warp(i,point) {
+  tideView=false;tideFocus=0;procession.reanchor();
   watching=bottomView=schoolView=false;schoolFocus=bottomFocus=focus=0;contact=null;coralAt=Infinity;call=null;
   if(paused)hold();
-  const q=WARP[i],p=sim.p;
+  const q=point||WARP[i],p=sim.p;
   p.x=q[0];p.y=q[1];p.vx=p.vy=0;p.face=1;
   encounter=false;arrived=tSec;visitBasin();wake?.reset();school.model.start();garden.reset();vents.reset();geode.reset(tSec);wreck.reset(tSec);abyss.reset(tSec);
   cam.x=i>=4?trackX(p):W<282&&i===2?trackX(p):i===3?p.x+Math.max(0,50-W*.11):p.x;
@@ -798,7 +815,7 @@ const captureEngine={
   },
   seaTime(){
     if(!day.light.enabled)return '旧照明';
-    return SeaTime.text(day.minutes)+'　'+weather.title+(weather.state.flash>.45?'・雷光':'');
+    return SeaTime.text(day.minutes)+'　'+weather.title+(weather.state.flash>.45?'・雷光':'')+(tide.title?'・'+tide.title:'');
   },
   end(){
     dial.close();
@@ -869,7 +886,7 @@ const captureEngine={
     }finally{renderer.setRenderTarget(null);shader.dispose();target.dispose();}
   }
 };
-const dial=createTimeDial(day,weather,wakeAudio,()=>{
+const dial=createTimeDial(day,weather,tide,wakeAudio,()=>{
   if(day.mode!=='classic'&&(!FX.on||FX.old||FX.prior)){
     FX.on=true;FX.old=FX.prior=false;fxUI();
   }
@@ -892,7 +909,7 @@ const notebook=createJournal(Z,sim,WARP,enter=>{
   else if(id&&i>=2)watch();
 },()=>schoolView&&on('shoal'));
 
-window.__game = {abyss,wreck,weather,day,studio,notebook,school,geode,vents,garden,wake,get song(){return call&&{...call}},whale, get flowRegion(){return current?.flow.region;}, get observation(){return {watching,zoom,focus,bottomView,bottomFocus,schoolView,schoolFocus}},get echo(){return contact&&{...contact}}, get sim() { return sim; }, get started() { return started; }, get boostLock() { return boostLock; }, get hero() { return A; }, hud, FX, draw, see(v) { SEE = v; }, seeNow() { return SEE; }, fxUI, S, F, cam, warp, get view() { return [W, H, FS]; },
+window.__game = {tide,abyss,wreck,weather,day,studio,notebook,school,geode,vents,garden,wake,get song(){return call&&{...call}},whale, get flowRegion(){return current?.flow.region;}, get observation(){return {watching,zoom,focus,bottomView,bottomFocus,schoolView,schoolFocus}},get echo(){return contact&&{...contact}}, get sim() { return sim; }, get started() { return started; }, get boostLock() { return boostLock; }, get hero() { return A; }, hud, FX, draw, see(v) { SEE = v; }, seeNow() { return SEE; }, fxUI, S, F, cam, warp, get view() { return [W, H, FS]; },
   step(n) { for (let i = 0; i < (n || 1); i++) tick(); update(); draw(); hud.draw(); }, fast(n) { for (let i = 0; i < (n || 1); i++) { tick(); update(); } draw(); hud.draw(); },
   pad(btns, axes) { fakePad = btns ? { axes: axes || [0, 0], buttons: Array.from({ length: 16 }, (_, i) => ({ pressed: btns.includes(i) })) } : null; }, input(k) { ext = k; },
   place(x, y) { sim.p.x = x; sim.p.y = y; visitBasin();sim.p.vx = sim.p.vy = 0; cam.x = x; cam.y = y; camClamp(); A.pony.init = false; zoneWas = Z.zoneAt(y); hud.setZone(zoneWas, true); }, layout };
@@ -954,7 +971,8 @@ addEventListener('pointermove',e=>{let a=activeStir;if(a?.id!==e.pointerId||!cur
  const [x,y]=point(e);current.stir(x,y,clamp((x-a.x)*5,-90,90),clamp((y-a.y)*5,-90,90),.88,.00025);a.x=x;a.y=y});
 for(let ev of ['pointercancel','pointerup'])addEventListener(ev,e=>{if(activeStir?.id===e.pointerId)activeStir=null});
 layout();fxUI();bootKeys();
-if(location.hash==='#shallow')warp(0);
+if(location.hash==='#tide'){warp(2,[204,-766]);tideView=true;tideFocus=1;}
+else if(location.hash==='#shallow')warp(0);
 else if(location.hash==='#twilight')warp(1);
 else if(location.hash==='#deep'){warp(2);pulse(251,-904);}
 else if(location.hash==='#grotto')warp(3);

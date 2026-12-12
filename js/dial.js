@@ -1,6 +1,6 @@
 // The same control moves into the photo dialog. A light change never
 // dispatches movement or a pulse to the underlying water.
-function createTimeDial(day,weather,sound,change){
+function createTimeDial(day,weather,tide,sound,change){
   const $=id=>document.getElementById(id),panel=$('timePanel'),slider=$('timeSlider');
   const actions=[$('timeOpen'),$('lensTime')];
   const skies=Array.from($('skies').children),rates=Array.from($('daySpeed').children);
@@ -11,9 +11,11 @@ function createTimeDial(day,weather,sound,change){
   let forecast=weather.mode!=='clear';
   function tab(show){
     forecast=show;
-    $('weatherControls').hidden=!show;
+    $('tideControls').hidden=show!=='tide';
+    $('tideTab').setAttribute('aria-pressed',show==='tide');
+    $('weatherControls').hidden=show!==true;
     $('timeControls').hidden=show;
-    $('weatherTab').setAttribute('aria-pressed',show);
+    $('weatherTab').setAttribute('aria-pressed',show===true);
     $('clockTab').setAttribute('aria-pressed',!show);
     place();
   }
@@ -23,6 +25,13 @@ function createTimeDial(day,weather,sound,change){
     sound();change();refresh();
   }
   fronts.forEach(el=>el.onclick=()=>choose(el.dataset.weather));
+  const tides=Array.from(panel.querySelectorAll('[data-tide]'));
+  $('tideTab').onclick=()=>tab('tide');
+  tides.forEach(el=>el.onclick=()=>{
+    if(day.mode==='classic')day.rate('fixed');
+    tide.choose(el.dataset.tide);sound();change();refresh();
+    if(tide.active)close();
+  });
   $('weatherTab').onclick=()=>tab(true);
   $('clockTab').onclick=()=>tab(false);
   $('frontAuto').onclick=()=>choose(weather.automatic?SeaWeather.names[weather.state.kind]:'auto');
@@ -58,16 +67,22 @@ function createTimeDial(day,weather,sound,change){
   function refresh(){
     const minute=Math.floor(day.minutes+1e-7);
     const key=minute+' '+day.mode+' '+day.light.enabled+' '+weather.revision+' '+
-      weather.state.kind+' '+weather.ready+' '+Math.floor(weather.progress*60);
+      weather.state.kind+' '+weather.ready+' '+Math.floor(weather.progress*60)+' '+tide.quiet+' '+tide.phase;
     if(key===stamp)return;
     stamp=key;
     const time=SeaTime.text(day.minutes),phase=SeaTime.period(day.minutes);
     const old=!day.light.enabled;
     forecastUI(old);
+    const selected=tide.quiet?'off':tide.phase||'auto';
+    tides.forEach(el=>el.setAttribute('aria-pressed',!old&&el.dataset.tide===selected));
+    $('tideStatus').textContent=old?'潮を選ぶと新しい照明に戻ります':
+      tide.quiet?'静穏　·　海の呼吸を休止中':tide.active?tide.title+'　·　通過後は自然に戻ります':
+      '自然　·　潮の巡りを待つか、現象を選択';
+    for(const el of actions)el.dataset.current=old?'':tide.phase;
     for(const el of actions){
       el.dataset.sky=old?1:phase;
       el.querySelector('b').textContent=old?'旧照明':time;
-      el.setAttribute('aria-label','海の時間と天候　'+(old?'旧照明':time+' '+weather.title));
+      el.setAttribute('aria-label','海の時間・天候・潮　'+(old?'旧照明':time+' '+weather.title));
     }
     const title=old?'旧照明':time;
     $('dialHour').textContent=title;

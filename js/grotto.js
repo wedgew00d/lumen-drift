@@ -2,7 +2,7 @@
 function createGrotto(T,S,Z){
   const group=new T.Group(),rnd=Z.mulberry(26871),TAU=Math.PI*2;
   S.scene.add(group);
-  const u={storm:S.SU.storm,seaLife:S.SU.seaLife,seaRay:S.SU.seaRay,clock:S.SU.uTime,noise:S.SU.tNoise,age:{value:-10},origin:{value:new T.Vector2()},
+  const u={storm:S.SU.storm,seaLife:S.SU.seaLife,seaRay:S.SU.seaRay,clock:S.SU.uTime,noise:S.SU.tNoise,cascade:{value:0},age:{value:-10},origin:{value:new T.Vector2()},
     height:{value:240},glow:S.terrain.reply};
   function layer(geo,vs,fs,options={}){
     const mesh=new T.Mesh(geo,new T.ShaderMaterial({
@@ -140,7 +140,7 @@ function createGrotto(T,S,Z){
     seed([x,-d+rnd()*5,-3-rnd()*17],rnd()>.28?.12:.91,.5+1.1*rnd(),0);
   }
   const deformation=`
-    uniform float clock,age;
+    uniform float clock,age,cascade;
     uniform vec4 seaLife;
     uniform vec2 origin;
     attribute vec4 bud;
@@ -153,7 +153,7 @@ function createGrotto(T,S,Z){
     }
     float response(vec3 p){
       float arrival=age-length(origin-p.xy)/125.;
-      return exp(-39.*(arrival-.08)*(arrival-.08));
+      return max(exp(-39.*(arrival-.08)*(arrival-.08)),cascade);
     }
   `;
   const geo=new T.BufferGeometry();
@@ -197,12 +197,13 @@ function createGrotto(T,S,Z){
   }));
   polyps.renderOrder=3;group.add(polyps);
 
-  function update(t,origin,age,height,lighting,span){
+  function update(t,origin,age,height,lighting,span,relay){
     const eye=S.SU.uCam.value;
     group.visible=eye.x+span*.5>448 && eye.x-span*.5<1395 && eye.y< -453;
     u.origin.value.copy(origin);u.age.value=age;u.height.value=height;
     const delta=age-Math.hypot(origin.x-984,origin.y+889)/125;
-    u.glow.value=lighting?Math.exp(-(((delta-.23)*3.2)**2)):0;
+    u.cascade.value=relay(984,-889)*.68;
+    u.glow.value=lighting?Math.max(u.cascade.value,Math.exp(-(((delta-.23)*3.2)**2))):0;
     S.fanLight.l.intensity=lighting ? .85+1.45*u.glow.value : 0;
     S.spurLight.l.intensity=lighting ? .61+.13*Math.cos(t*1.19) : 0;
   }

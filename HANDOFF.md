@@ -1,6 +1,6 @@
 # LUMEN DRIFT 制作ノートと引き継ぎ
 
-2026-12-13 更新 · v0.18.0「星環の淵」 · [v0.6.0「星灯洞」の公開時点](https://github.com/wedgew00d/lumen-drift/tree/b60d3ce412aa2d669824e1bc5e8ec75a357c6f1a) · [プレイ](https://wedgew00d.github.io/lumen-drift/) · [LINE 用](https://wedgew00d.github.io/lumen-drift/?openExternalBrowser=1) · [版別の制作記録](README.md)
+2026-12-13 更新 · v0.19.0「海の呼吸」 · [v0.6.0「星灯洞」の公開時点](https://github.com/wedgew00d/lumen-drift/tree/b60d3ce412aa2d669824e1bc5e8ec75a357c6f1a) · [プレイ](https://wedgew00d.github.io/lumen-drift/) · [LINE 用](https://wedgew00d.github.io/lumen-drift/?openExternalBrowser=1) · [版別の制作記録](README.md)
 
 **コードだけで、生きた深海水族館を作る。** 水をかき混ぜると流れが残り、光波を送ると生物が応える。クリア条件は設けていない。泳ぎながら何かを見つけ、立ち止まって観察する体験が中心。
 
@@ -13,6 +13,26 @@
 **試遊で受けた評価**　v0.2.0 で浅瀬は良くなった一方、水面は薄い板に見え、深海は少し地味になった。物理的な減衰を入れても絵の魅力を保ちたい、という要望があった。立体化したクラゲは特に好評。音が大きいという指摘を受け、初回音量を20%に下げて音量と消音の設定を保存した。
 
 **制作上の判断**　深海に青紫の斜光を入れ、近くの灯りは琥珀色に寄せた。暗部を残すと白いクラゲとダイバーの向きが読み取れる。別の作品へ移す際は、主役が背景に溶ける箇所を見つけ、光の当たる縁や反対色を置く位置から決める。色の組み合わせや音量の値はこの作品の調整例。
+
+### 海そのものが呼吸して見える間合い　v0.19.0
+
+[月夜の縦穴](https://wedgew00d.github.io/lumen-drift/?hour=22&tide=voyage#tide) · [LINE 用](https://wedgew00d.github.io/lumen-drift/?openExternalBrowser=1&hour=22&tide=voyage#tide) · [星降りの潮](https://wedgew00d.github.io/lumen-drift/?hour=22&tide=stars#tide)
+
+| 巨影が去った縦穴 | 波がクラゲに到達したとき |
+|---|---|
+| ![海流に沿う青緑の発光雲](docs/v0190/cloud.jpg) | ![光を受け取る琥珀色のクラゲ](docs/v0190/medusa.jpg) |
+
+**感想と意図**　星環の淵ではスケール感と神秘性が好評で、もしボス戦だったら怖いという声があった。今回は見ているだけで大きな出来事が起きること、通り過ぎた後に小さな命が見えてくることを大事にした。ダイバー、手前のクラゲ、遠くを泳ぐ大小三匹の順に重ねた。遊泳、図鑑、9水域の地図には手を加えず、縦穴の `#tide` にだけ専用の広角構図を設けた。
+
+**間を作る**　[潮の時計](js/tide.js) は60 Hzの整数カウンタを使う。1回38秒、間は18〜31秒。2回目は巨影の現れない短い回。4回ごとに54秒に伸ばして最後に星降りを置いた。方向と間隔は再現できる乱数で決める。手動の `voyage` は4秒地点、`shadow`、`school`、`cloud`、`relay`、`stars` はそれぞれ8、15、23、29、43秒地点から。選んだ場面が終わると自然進行に戻る。太陽を早送りしても潮や動物の速さは変わらない。音は描画から切り離し、通過した秒のイベントだけを送る。撮影中に同じ構図を何度描き直しても二重に鳴らない。
+
+**位置を保つ**　[procession.js](js/procession.js) で通過開始時のカメラ位置を記録。小魚の群れ、光の帯、巨影の各頂点を同じ遊泳面から奥に投影する。イベント中に泳いで離れると見送れる。ワープや手動選択では中心を取り直す。巨影は胴の断面、左右の翼、頭部の突起、尾の帯を別々の曲面にして、翼端ほど位相を遅らせる。子の形は同じジオメトリを使い、拍と距離を変える。
+
+**奥行きと描画順を別々に検証する**　当初は発光雲を奥行き312に置いたが、縦穴の岩壁は196から始まるため雲が消えた。薄明層の奥壁はさらに近い。奥行きに0.592、浅瀬と薄明層では0.185を掛け、投影後の輪郭を保つ。熱水域と晶洞ではさらに、半透明背景の描画順が –2 と –1 で、先に描いた雲を覆うことが分かった。潮の順序を –0.8 〜 –0.2 にまとめ、手前の生物と岩の深度テストを残した。大空洞より東では光量を6割に絞った。[黒煙の庭で見た星降り](docs/v0190/vents.jpg)。
+
+**群れと光を結ぶ**　2,560匹を一つのインデックス付きメッシュに収め、各6頂点。頂点シェーダーで流線の接線と尾振りを求める。回遊の盛りに二つの流線を交差させ、現在の速度場と光波から局所的な変位を足す。既存の星織イワシは別の群れで、行動モデルは従来通り。発光雲ではノイズを重ねた曲線を速度場で歪める。流体に対応しない端末でも流線と光波は残る。星降りでは一部の泳者の頂点を、暗転させてから落下する光に再利用した。静穏中は潮のグループ全体を描画しない。
+
+**光の連鎖**　29秒を基準に遊泳面の横位置と高さから到達時刻をずらし、2.95秒後に弱い波を返す。同じ式をGPU側の回遊群とCPU側のクラゲ、扇サンゴ、星鯨、星織イワシ、星環竜で共有する。生物ごとに既存の発光量だけを変え、操作による呼びかけ、発見記録、星環竜の自動カメラを発火させない。写真帖に現象名を添える。図鑑の種数と保存形式は変更なし。
 
 ### 一つの瞳から環の全景へ　v0.18.0
 
@@ -264,6 +284,7 @@ v0.13.0 の群れに好評をもらった。今回は星鯨と群れのタイミ
 
 | やりたいこと | 最初に読む箇所 | つながっている処理 |
 |---|---|---|
+| 潮の周期と見せ場 | [tide.js](js/tide.js) の `step` と [procession.js](js/procession.js) の `relay`、`update` | [潮の選択画面](docs/v0190/dial.jpg)と [dial.js](js/dial.js)、[main.js](js/main.js) の `draw` と `seaTime` |
 | 星環竜と全景 | [abyss.js](js/abyss.js) の `cross`、`pulse`、`tick`、[main.js](js/main.js) の `reveal` | [terrain.js](js/terrain.js)、[audio.js](js/audio.js)、[chart.js](js/chart.js) |
 | 沈没船と灯籠ダコ | [wreck.js](js/wreck.js) の船体、[octopus.js](js/octopus.js) の `pulse`、`tick`、`wreckSediment` | [sim.js](js/sim.js) の `decks`、[current.js](js/current.js)、[logbook.js](js/logbook.js)、[chart.js](js/chart.js) |
 | 天候と雷光 | [weather.js](js/weather.js) の `step` と `strike`、[surface.js](js/surface.js) の `impact`、`ring` と `displace` | [dial.js](js/dial.js)、[sky.js](js/sky.js)、[vault.js](js/vault.js)、[audio.js](js/audio.js) |
@@ -298,7 +319,7 @@ v0.13.0 の群れに好評をもらった。今回は星鯨と群れのタイミ
 
 **負荷の原因を切り分ける。** `main.js` は60 Hzの `tick` で遊泳とイベントを進め、`update` で画角・姿勢・ライトを合わせ、`draw` で流体と描画を更新する。まず `G` で流体、次に「演出・音」で散乱の品質や影を個別に比較する。切り替える度に元の状態へ戻す。
 
-| v0.18.0 の処理 | 変更前に知っておくこと |
+| v0.19.0 の処理 | 変更前に知っておくこと |
 |---|---|
 | 雨 | 2種の波紋を水面のシェーダー内で評価。気泡は315セル×8点の1バッチを雨天の水面付近で追加。天候専用の描画先は持たない |
 | 流体 | 局所の速度・圧力240×144、色素480×288、圧力反復10回。GPU 粒子は144×144の状態を交互に更新する。20,736は全域の枠数 |
@@ -322,6 +343,7 @@ node test/logbook.js
 node test/shoal.js
 node test/day.js
 node test/weather.js
+node test/tide.js
 python -m pip install playwright
 python -m playwright install chromium
 python test/comparisons.py
@@ -339,8 +361,10 @@ python test/day.py captures
 python test/weather.py captures/weather
 python test/wreck.py captures/wreck
 python test/abyss.py captures/abyss
+python test/tide.py captures/tide
 ```
 
+- [tide.js](test/tide.js) は自然出現、4回目の星降り、停止、音の順番を検証する。[tide.py](test/tide.py) は9水域の描画、スマホの縦横切り替え、写真の時刻と潮の記録、動きを減らす設定と流体非対応時の選択を確認する。
 - [abyss.py](test/abyss.py) は最初の光波、瞳とカメラの位置、全景に切り替わる時間、発音順、応答の再開、撮影中の停止、全景の手動操作、画面回転、流体なしと動きを減らす設定を確認する。旧版の海図からの移行は [logbook.js](test/logbook.js)、小画面の地名タップは [journal.py](test/journal.py)。
 - [wreck.py](test/wreck.py) はPC・縦持ち・横持ち・流体非対応の条件で、光波と砂の先行、発音順、浮上、図鑑からの再訪を検査。PCでは停止中の撮影、通路の横断と上昇、演出の切替も確認。[terrain.js](test/terrain.js) で鉄板と流体の壁、[logbook.js](test/logbook.js) で旧海図の移行を検査する。
 - [weather.js](test/weather.js) で3,600刻みの連続性と一周後の復帰、旧照明、雷鳴の遅延・取り消し・連続発火の防止を確認。[weather.py](test/weather.py) は遊泳を止め、同じ構図で天候を切り替えた直後の画面を64×36点で読み戻す。9水域の嵐と雷光、浅瀬・星鯨・クラゲの4天候、回転、写真帖、雷光設定の保存、動きを減らす設定、浮動小数点バッファ非対応時を検査。
@@ -359,7 +383,9 @@ python test/abyss.py captures/abyss
 - 変更箇所に応じて [水と旧描画](test/water.py)、[マンタ](test/rift.py)、[膜と操作](test/glass.py)、[生物照明](test/bio.py)、[音量保存](test/audio.py)、[FPS 表示](test/perf.py) を使う。
 - `index.html?manual` では自動進行が止まる。開発者コンソールで `__game.warp(2)` はキーの `3` に相当する。続けて `__game.fast(60)` は60回のシミュレーションと姿勢更新の後に1回描画する。流体や触手の時間経過を見るときは `__game.step(1)` を繰り返す。停止中の見比べは `__game.draw()` だけを呼ぶ。
 
-**次の検証候補**　Pixel 9a の横画面で、瞳に寄ってから尾が光るまでのフレーム間隔を確認。特に縮小時にひれがちらつくか、最後の低音が本体スピーカーでも届くかは実機で未確認。
+**次の検証候補**　Pixel 9a で時刻と構図を固定して「静穏」と「星降りの潮」を比較。最初の通過時のメッシュ作成とシェーダーのコンパイル、二度目以降の半透明の重なりを分けて観察したい。今回の実機速度と本体スピーカーの聴こえ方は未測定。
+
+**星環の淵の継続検証**　Pixel 9a の横画面で、瞳に寄ってから尾が光るまでのフレーム間隔を確認。特に縮小時にひれがちらつくか、最後の低音が本体スピーカーでも届くかは実機で未確認。
 
 **沈没船の継続検証**　Pixel 9a で沈没船の全景と観察を往復し、砂と光波が重なるときのフレーム間隔と、細い索のちらつきを確認する。実機での速度と船鐘の聴こえ方は未確認。
 
@@ -391,5 +417,6 @@ Pixel 9a で向きと出力解像度を固定し、`6 → C → Q` を `X` の�
 | 海の時間と夜光虫、昼夜の撮影 | [v0.15.0 の実装](https://github.com/wedgew00d/lumen-drift/commit/eb3bb152db2c23bd28e8755c951427939b4f2690) |
 | 海の天候と雷光 | [v0.16.0 の実装](https://github.com/wedgew00d/lumen-drift/commit/880b0a9c927b0fa743b0302a3eb517dc056fecde) |
 | 沈没船の墓場と灯籠ダコ | [v0.17.0 の実装](https://github.com/wedgew00d/lumen-drift/commit/1c8e38075c344137831fe7d82b679888310b71c8) |
+| 星環竜と光の伝播 | [v0.18.0 の実装](https://github.com/wedgew00d/lumen-drift/commit/f030ce4a5b6e79adbfe046c27fd2c82e200fdfeb) |
 
 `B` と `V` は現在のゲーム内で旧描画の設定を比較する機能。過去の地形や挙動まで再現するには対象コミットを別の作業ディレクトリで開く。

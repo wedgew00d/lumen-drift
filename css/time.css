@@ -111,3 +111,28 @@ body.touch #frame.band #perf{top:calc(2% + 36px)}
   #timePanel #frontTrack{margin:9px 0}
   #weatherStatus{margin-top:5px}
 }
+/* Tidal events share the existing clock and the photo finder. */
+#timePanel .dayHead button:not(#closeTime){padding:5px 9px}
+#timePanel #dialHour{margin-left:auto}
+#tideScenes,#tideModes{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+#timePanel #tideScenes button,#timePanel #tideModes button{border-color:#78a7bf50;font-size:12px;overflow:hidden}
+#timePanel #tideScenes button{padding-bottom:6px}
+#timePanel #tideModes button{height:35px}
+#timePanel [data-tide][aria-pressed=true]{border-color:#9df9eb!important}
+#timePanel [data-tide=stars]{color:#ffde9e;border-color:#ffd6858a!important}
+#tideModes{margin:12px 0 6px;grid-template-columns:1fr 1fr 1.25fr 1.55fr}
+#tideStatus{font-size:11px;text-align:center;color:#a7cad9}
+#tideScenes i{position:relative;background:linear-gradient(164deg,#27678c,#041731 83%);display:block;height:42px;overflow:hidden;margin-bottom:5px}
+#tideScenes i:after{content:"";position:absolute;inset:0}
+#tideScenes [data-tide=shadow] i{background:radial-gradient(ellipse at 63% 35%,#60e9ee,#1e6298 55%,#081336)}
+#tideScenes [data-tide=shadow] i:after{background:#091c3d;clip-path:polygon(0 52%,36% 48%,46% 39%,27% 7%,50% 23%,62% 37%,77% 39%,89% 48%,78% 57%,64% 57%,56% 77%,29% 96%,43% 61%)}
+#tideScenes [data-tide=school] i:after{inset:15% -12%;background:radial-gradient(ellipse,#8bfff7 15%,transparent 42%) 0 0/10px 7px,radial-gradient(ellipse,#ffcf96 12%,transparent 36%) 6px 3px/13px 7px;transform:rotate(-14deg);mask-image:radial-gradient(ellipse,black 20%,transparent 79%)}
+#tideScenes [data-tide=cloud] i:after{background:radial-gradient(ellipse at 22% 35%,#8c73ec,transparent 46%),radial-gradient(ellipse at 59% 53%,#2ae8b8,transparent 44%),radial-gradient(ellipse at 83% 19%,#3ebcee,transparent 47%);transform:skewY(-9deg)}
+#tideScenes [data-tide=relay] i:after{background:radial-gradient(circle at 17% 60%,#87fcff 3%,#25aace77 5%,transparent 19%),radial-gradient(circle at 48% 38%,white 3%,#ffbd65 5%,transparent 29%),radial-gradient(circle at 76% 55%,#ffefbd 4%,#ffc96677 6%,transparent 23%)}
+#frame #timeOpen[data-current]:not([data-current=""]),#studio #lensTime[data-current]:not([data-current=""]){border-color:#8bf3da;box-shadow:0 0 10px #32fbd538}
+#frame #timeOpen[data-current=stars],#studio #lensTime[data-current=stars]{border-color:#ffd79c;box-shadow:0 0 10px #fdb97166}
+@media(max-height:500px),(orientation:portrait){
+  #tideScenes i{height:32px}
+  #tideModes{margin:8px 0 5px}
+  #timePanel .dayHead button:not(#closeTime){padding:5px}
+}

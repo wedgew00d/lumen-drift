@@ -1,10 +1,12 @@
-# LUMEN DRIFT　星環の淵　v0.18.0
+# LUMEN DRIFT　海の呼吸　v0.19.0
 
 [Pages 公開版](https://wedgew00d.github.io/lumen-drift/)　／　[LINE 用](https://wedgew00d.github.io/lumen-drift/?openExternalBrowser=1)
 
-**[制作ノートと引き継ぎ](HANDOFF.md)**　星環竜とカメラ・沈没船・灯籠ダコ・海の天候・海の時間・写真館・星織イワシの群泳・月虹オウムガイ・結晶・探索記録・図鑑・熱水域・海底・星鯨・水面・クラゲ・照明・地形の比較画像、採用と見送りの理由、変更箇所、テスト、次の検証候補をまとめています。
+**[制作ノートと引き継ぎ](HANDOFF.md)**　巨影と発光雲・星環竜とカメラ・沈没船・灯籠ダコ・海の天候・海の時間・写真館・星織イワシの群泳・月虹オウムガイ・結晶・探索記録・図鑑・熱水域・海底・星鯨・水面・クラゲ・照明・地形の比較画像、採用と見送りの理由、変更箇所、テスト、次の検証候補をまとめています。
 
 ゲームクリア条件のない環境表現デモ。index.html をブラウザで開く。外部通信は不要。WebGL2 と EXT_color_buffer_float のあるPCのChrome / Edge推奨。未対応環境では流体が無効になる。
+
+**[海の呼吸を一巡する](https://wedgew00d.github.io/lumen-drift/?hour=22&tide=voyage#tide)**　／　[LINE 用](https://wedgew00d.github.io/lumen-drift/?openExternalBrowser=1&hour=22&tide=voyage#tide)　約34秒、泳がずに縦穴を見上げてみよう。[星降りの潮](https://wedgew00d.github.io/lumen-drift/?hour=22&tide=stars#tide)は時計の「潮」からも呼べます。
 
 **[星環の淵へ直行](https://wedgew00d.github.io/lumen-drift/#abyss)**　／　[LINE 用](https://wedgew00d.github.io/lumen-drift/?openExternalBrowser=1#abyss)　「観察」→「光波」。10秒ほど手を止めて、瞳から走る光を追ってみよう。
 
@@ -27,7 +29,25 @@
 ## Pages での試遊と更新
 
 - 動作確認した区切りで `main` に反映し、上の Pages の URL で試遊する。画面左上のバージョンを確認する。更新時は `index.html` の CSS とスクリプトの `?v=` もそろえ、前版のキャッシュとの混在を避ける。
-- 公開履歴は `git log --first-parent main` でたどれる。今回の直前は [v0.17.0 沈没船の墓場](https://github.com/wedgew00d/lumen-drift/tree/1c8e38075c344137831fe7d82b679888310b71c8)。v0.18.0 の変更は1コミットにまとめた。取り消す場合は `git revert <対象のSHA>` で履歴を残す。
+- 公開履歴は `git log --first-parent main` でたどれる。今回の直前は [v0.18.0 星環の淵](https://github.com/wedgew00d/lumen-drift/tree/f030ce4a5b6e79adbfe046c27fd2c82e200fdfeb)。v0.19.0 の変更は1コミットにまとめた。取り消す場合は `git revert <対象のSHA>` で履歴を残す。
+
+## v0.19.0　海の呼吸
+
+[月夜の縦穴で潮を見届ける](https://wedgew00d.github.io/lumen-drift/?hour=22&tide=voyage#tide)　／　[LINE 用](https://wedgew00d.github.io/lumen-drift/?openExternalBrowser=1&hour=22&tide=voyage#tide)
+
+![青い縦穴を静かに横切る巨影とダイバー](docs/v0190/shadow.jpg)
+
+ダイバーの頭上に差す光が途切れる。ひれが一度大きくうねり、長い尾を追って小さな二匹が現れる。しばらくその場で待つと、青緑と琥珀の群れが交差し、海に光の雲が残る。最後は右下のクラゲまで光が渡る。
+
+| [大回遊](https://wedgew00d.github.io/lumen-drift/?hour=22&tide=school#tide) | [星降りの潮](https://wedgew00d.github.io/lumen-drift/?hour=22&tide=stars#tide) |
+|---|---|
+| ![青緑と琥珀の群れが交差する](docs/v0190/school.jpg) | ![光の幕の前に金色の粒が降る](docs/v0190/stars.jpg) |
+
+- **時計 → 潮** で好きな現象に飛べる。「一巡する」は約34秒。「自然」は16秒の静けさから始まり、巡りの向きと間隔が変わる。「静穏」でこの演出だけを休める。設定はこのページを開いている間だけ有効。
+- 「星降りの潮」は自然に訪れる4回目の潮で見られる。通常起動から操作せずに待つとゲーム内の経過時間で約3分43秒。撮影、手帳、停止中は進まない。
+- 回遊に指を当てるか「光波」(`Q`) で流れを乱してみよう。撮影中にも時計から潮を選べる。写真帖には撮影時の現象名も残る。
+- [発光雲](https://wedgew00d.github.io/lumen-drift/?hour=22&tide=cloud#tide)や[光の連鎖](https://wedgew00d.github.io/lumen-drift/?hour=22&tide=relay#tide)は9水域で起きる。通常の入口は今まで通り星鯨の大空洞。縦穴の専用リンクは既存の無光層を広く見渡す視点。泳ぐと通常視点に戻る。
+- 動きを減らす端末設定では通常起動を静穏にする。手動選択や演出指定のリンクでは再生できる。音は最初の操作から。横持ちでの鑑賞を推奨。
 
 ## v0.18.0　星環の淵
 
