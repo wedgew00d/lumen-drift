@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>LUMEN DRIFT — 光の漂流</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="frame">
+  <div id="view"><canvas id="c"></canvas></div>
+  <canvas id="hud"></canvas>
+  <div id="ver"></div><div id="brand"><i></i>LUMEN DRIFT<small>光の漂流　v0.1.0</small></div>
+<div id="read"><strong id="depth"></strong><small id="zone"></small></div>
+<div id="hint">左側で遊泳　　右側で水をかき混ぜる</div><nav><button id="jump">水域を移動</button><button id="flow">流体 ON</button><button id="ping">光波</button></nav><button id="clean" aria-label="表示切替">HUD</button>
+  <div id="note"></div>
+  <button id="fxBtn">演出：ON</button>
+  <button id="fsBtn">全画面：OFF</button>
+  <div id="fxPanel"><div id="fxList"></div></div>
+  <div class="stick" id="stick"><div class="stick-knob" id="stickKnob"></div></div>
+  <div class="tbtn boost" data-act="boost">BOOST</div>
+  <div class="tbtn lamp" data-act="lamp">灯</div>
+  <div id="boot">
+    <div class="bt-box">
+      <div class="bt-tag">LUMEN DRIFT // 01</div>
+      <h1>LUMEN DRIFT</h1>
+      <div id="bootMsg">読みこみ中…</div>
+      <div id="bootKeys"></div>
+      <button id="bootBtn" hidden>潜行開始</button>
+      <button id="bootReload" hidden>再読みこみ</button>
+    </div>
+  </div>
+  <div id="bar">WASD　遊泳　　 SPACE　加速　　 F　ライト　　 ドラッグ　攪拌　　 1 – 3　水域　　 H　表示</div>
+</div>
+<script>
+// 起動の見張り：スクリプトが1本でも読みこめない・起動中にエラーが出る・起動が終わらない、のどれでも、黒い箱のまま黙らずに理由と「再読みこみ」を出す
+(function () {
+  var failed = false;
+  // 最初の理由を残す（1本欠けると、後ろのファイルでも続けてエラーが出る）
+  function fail(msg) { if (window.__ready || failed) return; failed = true; var m = document.getElementById('bootMsg'), r = document.getElementById('bootReload'); if (!m) return; m.textContent = msg; m.className = 'bad'; r.hidden = false; r.onclick = function () { location.reload(); }; }
+  window.__bootFail = fail;
+  addEventListener('error', function (e) { var t = e.target; if (t && t.tagName === 'SCRIPT') fail('ファイルを読みこめませんでした（' + String(t.src || '').split('/').pop() + '）。再読みこみしてください。'); else if (!window.__ready) fail('起動中にエラーが出ました。再読みこみしてください。' + (e.message ? '（' + e.message + '）' : '')); }, true);
+  addEventListener('load', function () { setTimeout(function () { fail('起動が終わりませんでした。再読みこみしてください。'); }, 4000); });
+})();
+</script>
+<script src="lib/three.min.js"></script>
+<script src="js/sim.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/diver.js"></script>
+<script src="js/stage.js"></script>
+<script src="js/fx.js"></script>
+<script src="js/hud.js"></script>
+<script src="js/current.js"></script><script src="js/bell.js"></script><script src="js/main.js"></script>
+</body>
+</html>

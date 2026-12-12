@@ -1,0 +1,84 @@
+html,body{margin:0;height:100%;background:#03060a;overflow:hidden;touch-action:none;
+  font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic UI",system-ui,sans-serif;color:#d8dde6;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#frame{position:fixed;inset:0;overflow:hidden}
+#view{position:absolute;left:0;right:0;top:0;height:100%;display:flex;align-items:center;justify-content:center;overflow:hidden}
+canvas{image-rendering:pixelated;image-rendering:crisp-edges;display:block;background:#000;flex:none}
+/* UI はドットにしない（読みやすさ優先） */
+#hud{position:absolute;left:0;top:0;pointer-events:none;background:none;image-rendering:auto}
+#ver{position:absolute;left:14px;top:12px;font-size:11px;letter-spacing:.1em;color:rgba(232,244,255,.72);text-shadow:0 1px 2px rgba(0,0,0,.8);pointer-events:none}
+#ver span{display:block;margin-top:2px;opacity:.8}
+#note{position:absolute;left:50%;top:40%;transform:translateX(-50%);display:none;max-width:80%;font-size:12px;color:#ffb84d;line-height:1.5}
+#fxBtn,#fsBtn{position:absolute;right:12px;top:10px;font:inherit;font-size:12px;letter-spacing:.08em;color:#d8ffe8;background:rgba(8,12,22,.5);
+  border:1px solid rgba(216,255,232,.35);border-radius:14px;padding:4px 12px}
+#fsBtn{top:44px;display:none} body.touch #fsBtn{display:block}
+#fxPanel{position:absolute;right:12px;top:42px;width:270px;max-height:calc(100% - 56px);overflow-y:auto;box-sizing:border-box;padding:10px;border-radius:10px;background:rgba(8,12,22,.88);border:1px solid rgba(255,255,255,.18);display:none;z-index:5;touch-action:pan-y}
+#fxPanel.show{display:block}
+body.touch #fxPanel{top:78px;max-height:calc(100% - 90px)}
+.pbtn{display:block;width:100%;text-align:left;font:inherit;font-size:12px;color:#aab4c4;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.14);border-radius:6px;padding:6px 9px;margin:0 0 5px}
+.pbtn.on{color:#fff;border-color:rgba(168,246,255,.55);background:rgba(82,214,255,.14)} .pbtn.master{margin-bottom:9px;font-weight:600} .pbtn:disabled{opacity:.4}
+.wrow{display:flex;gap:6px;align-items:center;margin:0 0 9px;font-size:12px;color:#fff} .wrow span{margin-right:2px}
+.wbtn{flex:1;font:inherit;font-size:12px;color:#ffe6bd;background:rgba(255,196,110,.1);border:1px solid rgba(255,226,168,.5);border-radius:6px;padding:6px 0}
+.srow{display:block;margin-top:9px;padding-top:9px;border-top:1px solid rgba(255,255,255,.14);font-size:12px;color:#fff}
+.srow input{display:block;width:100%;margin-top:7px;touch-action:pan-x}
+.shint{font-size:11px;color:#9aa6b8;line-height:1.5;margin-top:4px}
+#bar{position:absolute;left:0;right:0;bottom:0;display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;justify-content:center;
+  padding:7px 12px;font-size:12px;letter-spacing:.05em;background:linear-gradient(transparent,rgba(3,6,10,.8) 60%);pointer-events:none}
+#bar b{font-weight:600;color:#fff;border:1px solid rgba(255,255,255,.28);border-radius:4px;padding:1px 6px;margin-right:5px;font-size:11px}
+body.touch #bar{display:none}
+.stick{position:absolute;width:116px;height:116px;margin:-58px 0 0 -58px;border-radius:50%;border:1px solid rgba(255,255,255,.22);background:rgba(10,14,24,.22);display:none;pointer-events:none}
+.stick.active{border-color:rgba(168,246,255,.6)}
+.stick:not(.active){margin:0;left:26px;bottom:30px;top:auto}
+.stick-knob{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px;border-radius:50%;background:rgba(168,246,255,.3);border:1px solid rgba(255,255,255,.5)}
+.tbtn{position:absolute;display:none;align-items:center;justify-content:center;border-radius:50%;border:1px solid rgba(168,246,255,.55);
+  color:#e3f8ff;background:rgba(10,14,24,.3);font:700 12px ui-monospace,Menlo,monospace;letter-spacing:1.5px;pointer-events:none}
+.tbtn.boost{width:96px;height:96px;right:18px;bottom:22px}
+.tbtn.lamp{width:66px;height:66px;right:126px;bottom:22px;border-color:rgba(255,226,168,.65);color:#ffe6bd;font:700 22px "Hiragino Sans","Noto Sans JP",sans-serif;letter-spacing:0}
+.tbtn.on{transform:scale(.93);border-color:#fff;background:rgba(82,214,255,.45)}
+body.touch .stick{display:block} body.touch .tbtn{display:flex}
+/* 起動画面（後ろで舞台が動いている上に、薄く暗い幕を掛ける） */
+#boot{position:absolute;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,rgba(3,10,18,.5),rgba(3,8,14,.86));transition:opacity .5s}
+#boot.hide{opacity:0;pointer-events:none}
+.bt-box{width:min(88%,440px);padding:18px 20px 20px;box-sizing:border-box;text-align:center;border-top:1px solid rgba(168,246,255,.6);border-bottom:1px solid rgba(168,246,255,.6);background:rgba(6,14,24,.5)}
+.bt-tag{font:600 11px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.3em;color:rgba(255,196,110,.95)}
+.bt-box h1{margin:8px 0 10px;font-size:22px;font-weight:600;letter-spacing:.24em;color:#ecfcff;text-shadow:0 0 12px rgba(82,214,255,.6)}
+#bootMsg{font-size:12px;letter-spacing:.1em;color:rgba(168,246,255,.85);line-height:1.6;min-height:1.6em} #bootMsg.bad{color:#ffb84d}
+#bootKeys{margin:10px 0 2px;font-size:12px;line-height:1.9;color:#c8d6e4;letter-spacing:.04em}
+#bootKeys b{font-weight:600;color:#fff;border:1px solid rgba(255,255,255,.28);border-radius:4px;padding:1px 6px;margin:0 5px 0 8px;font-size:11px;white-space:nowrap}
+#bootBtn,#bootReload{margin-top:14px;font:inherit;font-size:14px;letter-spacing:.3em;color:#ecfcff;background:rgba(82,214,255,.16);border:1px solid rgba(168,246,255,.7);border-radius:4px;padding:10px 26px 10px 30px}
+#bootBtn[hidden],#bootReload[hidden]{display:none} #bootReload{color:#ffe6bd;border-color:rgba(255,226,168,.7);background:rgba(255,196,110,.12)}
+@media (max-height:340px){.bt-box{padding:10px 16px 12px}.bt-box h1{margin:4px 0 4px;font-size:18px}#bootKeys{margin:4px 0 0;line-height:1.7}#bootBtn,#bootReload{margin-top:8px;padding:7px 22px 7px 26px}}
+#hud,#ver{display:none}
+#brand,#read,nav,#clean{position:absolute;color:#efffff;text-shadow:0 1px 8px #001b29}
+#brand{left:3%;top:5%;font:600 17px system-ui;letter-spacing:5px}
+#brand i{display:inline-block;width:9px;height:9px;border-radius:50%;box-shadow:0 0 12px #68fdef;background:#97fff2;margin:0 12px 1px 0}
+small{display:block;font:11px system-ui;letter-spacing:4px;margin-top:7px;color:#99dfdf}
+#brand small{padding-left:21px}
+#read{left:3%;bottom:13%;border-left:2px solid #84fff3;padding-left:14px}
+#depth{font:26px monospace;letter-spacing:2px}
+nav{right:3%;bottom:13%;display:flex;gap:8px}
+nav button,#clean,#fxBtn,#fsBtn{background:#031724ac;color:#b7efef;border:1px solid #8bdddc55;padding:9px 14px;letter-spacing:2px;font:12px system-ui;border-radius:4px;cursor:pointer}
+#fxBtn{right:3%;top:5%}#clean{right:calc(3% + 100px);top:5%}
+nav button:hover,#clean:hover,#fxBtn:hover{background:#0b4c56}
+#ping{background:#9cf2e7;color:#062a33;font-weight:bold}
+#bar{background:none;color:#c3e6efbf;font:12px system-ui;letter-spacing:1px;bottom:3%;white-space:pre-wrap;pointer-events:none}
+#fxPanel{top:calc(5% + 45px);max-height:80vh}
+body.clean #frame>*:not(#view):not(#clean){display:none!important}
+body.clean #clean{opacity:.16} body.clean #clean:hover{opacity:1}
+body.touch nav{bottom:auto;top:22%;right:3%}
+body.touch #fsBtn{top:calc(5% + 42px)}
+@media(max-width:860px){#bar{display:none}#brand{font-size:12px;letter-spacing:2px}#brand small{font-size:9px}#depth{font-size:17px}#read{bottom:6%}nav{bottom:6%}nav button,#clean,#fxBtn,#fsBtn{padding:7px 9px;font-size:11px}#clean{right:calc(3% + 80px)}body.touch nav{top:auto;bottom:3%;right:50%;transform:translateX(50%);white-space:nowrap}body.touch #read{top:23%;bottom:auto}}
+#frame.band #read{top:51%;left:6%}#frame.band nav{top:62%;bottom:auto}#frame.band #view{height:48%!important}
+body:not(.touch) #ping::after{content:'  Q'}
+body.touch:not(.clean) #frame:not(.band) nav{bottom:5%;top:auto;right:50%;transform:translateX(50%);white-space:nowrap}
+body.touch #frame:not(.band) #read{top:24%;bottom:auto}
+body.touch #bar{display:none}
+@media(max-width:640px){body.touch #frame:not(.band) nav{top:7px;bottom:auto}body.touch #frame:not(.band) #brand{display:none}body.touch #frame:not(.band) #clean{left:10px;right:auto}}
+#hint{display:none}
+#frame.band #hint{display:block;position:absolute;left:0;right:0;top:70%;text-align:center;font:12px system-ui;color:#94c8cc;letter-spacing:1px}
+#frame.band{background:linear-gradient(#031627 44%,#062337 48%,#020a14)}
+#frame.band #read{right:6%;display:flex;justify-content:space-between;align-items:center}
+#frame.band #read small{margin:0}
+#frame.band #fsBtn{top:12%}
+#frame.band #fxPanel{top:18%}
+#frame.band #clean{right:calc(3% + 90px)}
